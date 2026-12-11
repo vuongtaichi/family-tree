@@ -33,7 +33,17 @@ nav button[aria-selected=true]{background:var(--ink);border-color:var(--ink);col
 nav .tabedit,nav .tabadd{display:grid;place-items:center;width:36px;padding:0;color:var(--mute)}
 nav .tabedit:hover,nav .tabadd:hover{color:var(--ink);border-color:var(--mute)}
 nav button.drop-tab{outline:3px dashed var(--red);outline-offset:2px}
-aside select{width:100%;font-size:var(--fs);border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--card)}
+aside select,.pick-btn{width:100%;font-size:var(--fs);border:1px solid var(--line);border-radius:12px;padding:9px 36px 9px 12px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%2364748b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center/18px;appearance:none;-webkit-appearance:none;cursor:pointer;text-align:left;color:var(--ink)}
+aside select:hover,.pick-btn:hover{border-color:var(--mute)}
+/* Nhánh picker: tabs listed under their group (Nội / Ngoại / Nuôi), so same-named tabs can be told apart */
+.pick-btn small{color:var(--mute);font-weight:500}
+.pick-list{margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 10px 30px #0f172a24}
+.pick-list[hidden]{display:none}
+.pick-g{padding:8px 10px 4px;font-weight:700;color:var(--redink)}
+.pick-o{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;border:0;background:none;border-radius:10px;padding:8px 10px 8px 22px;text-align:left;color:var(--ink);font-weight:600}
+.pick-o:hover{background:var(--soft)}
+.pick-o small{color:var(--mute);font-weight:500}
+.pick-o[aria-selected=true]{background:var(--ink);color:var(--bg)}.pick-o[aria-selected=true] small{color:inherit;opacity:.75}
 nav .grp{display:flex;flex:none;gap:2px;padding:3px;border-radius:999px;background:var(--soft);margin-right:8px}
 nav .grp button{border:0;background:none;min-height:32px;padding:0 14px;font-weight:700;color:var(--ink)}
 nav .grp button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -581,7 +591,8 @@ function panel() {
     <label for="f-place">Nơi ở</label><input id="f-place" data-k="place" value="${esc(f.n.place || '')}" placeholder="VD: Hà Nội, Bắc Giang">
     <label for="f-note">Ghi chú</label><textarea id="f-note" data-k="note" placeholder="Số điện thoại, điều cần nhớ">${esc(f.n.note)}</textarea>
     <label class="check"><input type="checkbox" id="f-star" data-star${f.n.star ? ' checked' : ''}> Làm nổi bật ô này</label>
-    <label for="f-tab">Nhánh</label><select id="f-tab" data-move>${DATA.branches.map(b => `<option value="${esc(b.id)}"${b === f.b ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
+    <label for="f-tab">Nhánh</label><button type="button" class="pick-btn" id="f-tab" aria-haspopup="listbox" aria-expanded="false">${esc(GROUPS.find(g => g[0] === grp(f.b))[1])} · ${esc(f.b.name)}</button>
+    <div class="pick-list" role="listbox" aria-label="Chọn nhánh" hidden>${GROUPS.map(([g, gn]) => { const bs = DATA.branches.filter(b => grp(b) === g); return bs.length ? `<div class="pick-g">${gn}</div>` + bs.map(b => `<button type="button" class="pick-o" role="option" data-move-to="${esc(b.id)}" aria-selected="${b === f.b}">${esc(b.name)}<small>${count(b.roots).p}</small></button>`).join('') : ''; }).join('')}</div>
     <p class="hint">Chuyển sang nhánh khác sẽ ${f.n.children.length ? 'mang theo con cháu và ' : ''}đưa người này thành ô đời 1.</p></section>
     <section class="sec"><h3>Thao tác</h3><div class="acts">
     <button class="btn add" data-act="child"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Thêm con</button><button class="btn add" data-act="sib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>${f.parent ? 'Thêm anh chị em' : 'Thêm tổ tiên'}</button>
@@ -688,9 +699,13 @@ document.addEventListener('keydown', e => {
     if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); $('#redo').click(); }
   }
 });
+$('#panel').addEventListener('click', e => {
+  const b = e.target.closest('.pick-btn, .pick-o'); if (!b) return;
+  if (b.classList.contains('pick-btn')) { const l = b.nextElementSibling, open = l.hidden; l.hidden = !open; b.setAttribute('aria-expanded', open); if (open) l.scrollIntoView({block: 'nearest'}); return; }
+  if (b.getAttribute('aria-selected') !== 'true') moveToTab(sel, b.dataset.moveTo); else { b.parentElement.hidden = true; b.parentElement.previousElementSibling.setAttribute('aria-expanded', false); }
+});
 $('#panel').addEventListener('focusin', e => { if (e.target.dataset.k || e.target.dataset.tk) e.target.dataset.before = JSON.stringify(DATA); });
 $('#panel').addEventListener('change', e => {
-  if (e.target.matches('[data-move]')) moveToTab(sel, e.target.value);
   if (e.target.dataset.k === 'name' || e.target.dataset.k === 'spouse') { const f = find(sel); if (f) linkNow(f.n); }
   if (e.target.matches('[data-gk]')) { const f = find(sel), k = e.target.dataset.gk, v = e.target.value; if (f) change(() => { if (v) f.n[k] = v; else delete f.n[k]; syncFrom(f.n); }); }
   if (e.target.matches('[data-dk]')) { const f = find(sel), k = e.target.dataset.dk, on = e.target.checked; if (f) change(() => { f.n[k] = on; syncFrom(f.n); }); }
