@@ -249,7 +249,7 @@ select.phone{font-size:var(--fs-s);font-weight:700;min-height:36px;border:1px so
     return asking = new Promise(done => {
       const m = document.createElement('div'); m.className = 'gp-modal';
       m.innerHTML = `<div class="gp-box" role="dialog" aria-modal="true" aria-label="Bạn là ai">
-        <h2>Bạn là:</h2><p>Chỉ hỏi một lần trên máy này, trước khi lưu thay đổi.</p>
+        <h2>Bạn là:</h2><p>Chỉ cần trả lời nếu bạn muốn sửa gia phả (chỉ hỏi một lần trên máy này). Nếu chỉ xem, không cần trả lời: bấm <b>Chỉ xem</b>, thay đổi vừa làm sẽ không được lưu.</p>
         <label class="gp-opt"><input type="radio" name="gp-r" value="owner"> 1. Chí</label>
         <div class="gp-f" data-for="owner" hidden><label for="gp-pw">Mật khẩu</label><input type="password" id="gp-pw" autocomplete="current-password"></div>
         <label class="gp-opt"><input type="radio" name="gp-r" value="rel"> 2. Người thân của Chí</label>
@@ -257,7 +257,7 @@ select.phone{font-size:var(--fs-s);font-weight:700;min-height:36px;border:1px so
           <label for="gp-rel">Quan hệ với Chí</label><input type="text" id="gp-rel" placeholder="VD: em họ, cô, chú">
           <label for="gp-fpw">Mật khẩu</label><input type="password" id="gp-fpw" autocomplete="off"></div>
         <div class="gp-err" role="alert"></div>
-        <div class="gp-row"><button class="gp-cancel" type="button">Chỉ xem (bỏ thay đổi)</button><button class="gp-go" type="button">Tiếp tục</button></div></div>`;
+        <div class="gp-row"><button class="gp-cancel" type="button">Chỉ xem</button><button class="gp-go" type="button">Tiếp tục</button></div></div>`;
       document.body.append(m);
       const err = t => m.querySelector('.gp-err').textContent = t;
       m.addEventListener('change', () => { const v = m.querySelector('input[name=gp-r]:checked')?.value; m.querySelectorAll('.gp-f').forEach(f => f.hidden = f.dataset.for !== v); m.querySelector(v === 'owner' ? '#gp-pw' : '#gp-name')?.focus(); err(''); });
