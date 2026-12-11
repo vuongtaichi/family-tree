@@ -237,6 +237,7 @@ nav button[aria-pressed=true],nav .grp button[aria-pressed=true],nav button[aria
 .gp-row .gp-go{background:var(--red);border-color:var(--red);color:#fff}
 .gp-chip{position:fixed;right:12px;bottom:12px;z-index:40;display:flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;box-shadow:0 4px 16px #0002;font-size:var(--fs)}
 .gp-chip[hidden]{display:none}
+.gp-new{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:999px;background:var(--red);color:#fff;font-weight:700}
 .gp-chip button{font:inherit;font-weight:700;border:0;border-radius:999px;background:var(--soft);color:var(--ink);padding:5px 10px;cursor:pointer}
 .gp-log{list-style:none;margin:8px 0 0;padding:0}
 .gp-log li{border-top:1px solid var(--line);padding:10px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:var(--fs)}
@@ -296,16 +297,21 @@ nav button[aria-pressed=true],nav .grp button[aria-pressed=true],nav button[aria
     if (!document.body.contains(chipEl)) document.body.append(chipEl);
     chipEl.hidden = false;
     if (!who) { chipEl.innerHTML = '<span>Đang xem</span><button data-gp="who">Bạn là ai?</button>'; return; }  // a viewer can still answer later to edit
-    chipEl.innerHTML = (who.role === 'owner' ? '<span>Chí</span><button data-gp="log">Lịch sử chỉnh sửa</button>' : `<span>${esc(who.name)} (${esc(who.rel)})</span>`) + '<button data-gp="out" title="Đổi người">Đổi</button>';
+    chipEl.innerHTML = (who.role === 'owner' ? `<span>Chí</span><button data-gp="log">Lịch sử chỉnh sửa${newCount ? ` <b class="gp-new">${newCount} mới</b>` : ''}</button>` : `<span>${esc(who.name)} (${esc(who.rel)})</span>`) + '<button data-gp="out" title="Đổi người">Đổi</button>';
   }
   chipEl.addEventListener('click', e => { const a = e.target.dataset.gp; if (a === 'out') setWho(null); if (a === 'log') history(); if (a === 'who') ask(true); });
 
-  let fs = null;
+  let fs = null, newCount = 0, logRows = [];
+  const SEEN = 'gia-pha-log-seen', seenAt = () => { try { return +localStorage.getItem(SEEN) || 0; } catch (e) { return 0; } };
+  const recount = () => { const n = logRows.filter(r => r.by && r.t > seenAt()).length; if (n !== newCount) { newCount = n; chip(); } };
+  // live: the last 200 saves; the owner's chip shows how many are relatives' edits not yet looked at
+  function watchNew() { fs.collection('history').orderBy('t', 'desc').limit(200).onSnapshot(s => { logRows = s.docs.map(d => d.data()); recount(); }, () => {}); }
   // ---- owner: list relatives' edits; undo one = put that tab back to the version saved just before it
   async function history() {
     const m = document.createElement('div'); m.className = 'gp-modal';
     m.innerHTML = '<div class="gp-box" role="dialog" aria-modal="true" aria-label="Lịch sử chỉnh sửa"><h2>Lịch sử chỉnh sửa</h2><p>Sửa đổi của người thân, mới nhất trước. Hoàn tác sẽ đưa nhánh về bản ngay trước lần sửa đó (các thay đổi sau đó của nhánh này cũng mất).</p><ul class="gp-log"><li>Đang tải…</li></ul><div class="gp-row"><button class="gp-close" type="button">Đóng</button></div></div>';
     document.body.append(m);
+    try { localStorage.setItem(SEEN, Date.now()); } catch (e) {} recount();
     m.querySelector('.gp-close').onclick = () => m.remove();
     m.addEventListener('click', e => { if (e.target === m) m.remove(); });
     const snap = await fs.collection('history').orderBy('t', 'desc').limit(200).get();
@@ -352,7 +358,7 @@ nav button[aria-pressed=true],nav .grp button[aria-pressed=true],nav button[aria
       }
     } catch (e) { console.warn('seed', e); }
     chip();
-    try { if (!who && !localStorage.getItem('gia-pha-seen')) { localStorage.setItem('gia-pha-seen', '1'); ask(true); } } catch (e) {}
+    watchNew();
     return api;
   }};
 })();
