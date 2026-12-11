@@ -297,7 +297,7 @@ nav button[aria-pressed=true],nav .grp button[aria-pressed=true],nav button[aria
     if (!document.body.contains(chipEl)) document.body.append(chipEl);
     chipEl.hidden = false;
     if (!who) { chipEl.innerHTML = '<span>Đang xem</span><button data-gp="who">Bạn là ai?</button>'; return; }  // a viewer can still answer later to edit
-    chipEl.innerHTML = (who.role === 'owner' ? `<span>Chí</span><button data-gp="log">Lịch sử chỉnh sửa${newCount ? ` <b class="gp-new">${newCount} mới</b>` : ''}</button>` : `<span>${esc(who.name)} (${esc(who.rel)})</span>`) + '<button data-gp="out" title="Đổi người">Đổi</button>';
+    chipEl.innerHTML = (who.role === 'owner' ? `<span>Chí</span><button data-gp="log">Lịch sử chỉnh sửa${newCount ? ` <b class="gp-new" title="${newCount} sửa đổi mới của người thân">${newCount}</b>` : ''}</button>` : `<span>${esc(who.name)} (${esc(who.rel)})</span>`) + '<button data-gp="out" title="Đổi người">Đổi</button>';
   }
   chipEl.addEventListener('click', e => { const a = e.target.dataset.gp; if (a === 'out') setWho(null); if (a === 'log') history(); if (a === 'who') ask(true); });
 
