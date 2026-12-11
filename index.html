@@ -169,6 +169,7 @@ aside textarea{min-height:70px;resize:vertical}
 .phone,.ph{display:none}
 select.phone{font-size:var(--fs-s);font-weight:700;min-height:36px;border:1px solid transparent;border-radius:999px;background:var(--soft);padding:0 12px;flex:none}
 /* wide: [search, Đời] ... gap ... [view and edit tools] */
+@media(min-width:1201px){header{flex-wrap:nowrap;align-items:center;gap:12px 20px}nav{flex:1 1 auto;flex-basis:auto;margin-top:0}.tools{justify-content:space-between}.tools .grow{display:none}.tools .search{flex:1 1 160px;max-width:240px}.search input{width:100%}}
 .tools>*{order:2}.tools .search,#depth{order:0}.tools .grow{order:1}#status{order:3}
 /* toolbar layouts by width: >1200 one row; 701-1200 two even rows; phone below */
 @media(max-width:1200px){header{align-items:center}header>nav{display:contents}nav .grp{order:1;margin:0 0 0 auto}header::after{content:'';flex-basis:100%;order:2}nav>button{order:3}.tools{flex-wrap:wrap}.tools::after{content:'';flex-basis:100%;order:3}.tools .search{order:1;flex:1 1 180px}#depth{order:2}#pastebox{order:2}.tools>.seg:not(#depth){order:4}.sizes{order:5}.tools .grow{order:6;display:block;flex:1}#fit{order:7}#addroot{order:8}#status{order:9;flex-basis:100%}}
@@ -788,6 +789,7 @@ let db = null, ready = false, synced = {}, flushing = false, again = false, save
 const setStatus = (t, bad) => { const el = $('#status'); el.textContent = t; el.hidden = !bad; };
 const body = (b, i) => ({name: b.name, order: i, group: b.group, roots: b.roots});
 function schedule() {
+  if (window.VIEW_ONLY) { setStatus('Bản này chỉ để xem, thay đổi không được lưu. Hãy sửa tại vuongtaichi.github.io/family-tree', true); return; }
   if (!db) { setStatus(ready ? 'Chưa lưu được: thay đổi chỉ giữ trên máy này' : '', ready); return; }
   setStatus('Đang lưu…'); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 700);
 }
