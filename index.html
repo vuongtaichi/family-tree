@@ -267,7 +267,7 @@ nav button[aria-pressed=true],nav .grp button[aria-pressed=true],nav button[aria
     return asking = new Promise(done => {
       const m = document.createElement('div'); m.className = 'gp-modal';
       m.innerHTML = `<div class="gp-box" role="dialog" aria-modal="true" aria-label="Bạn là ai">
-        <h2>Bạn là:</h2><p>Chỉ cần trả lời nếu bạn muốn sửa gia phả (chỉ hỏi một lần trên máy này). Nếu chỉ xem, không cần trả lời: bấm <b>Chỉ xem</b>${onOpen ? '' : ', thay đổi vừa làm sẽ không được lưu'}.</p>
+        <h2>Bạn là:</h2><p>• Trả lời nếu bạn muốn sửa.<br>• Chỉ xem: bấm <b>Chỉ xem</b>.</p>
         <label class="gp-opt"><input type="radio" name="gp-r" value="owner"> 1. Chí</label>
         <div class="gp-f" data-for="owner" hidden><label for="gp-pw">Mật khẩu</label><input type="password" id="gp-pw" autocomplete="current-password"></div>
         <label class="gp-opt"><input type="radio" name="gp-r" value="rel"> 2. Người thân của Chí</label>
