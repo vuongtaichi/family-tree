@@ -203,6 +203,142 @@ select.phone{font-size:var(--fs-s);font-weight:700;min-height:36px;border:1px so
   <div id="stage"><div id="layer"></div><div id="crumb" hidden><button class="back" data-act="unfocus" aria-label="Về tất cả tổ tiên" title="Về tất cả tổ tiên"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><div><small>Cây của</small><b id="crumbt"></b></div><span class="chip" id="crumbn"></span></div><canvas id="mini" aria-label="Bản đồ thu nhỏ: bấm để di chuyển"></canvas></div>
   <div id="scrim" data-act="close"></div><aside id="panel" tabindex="-1" role="dialog" aria-modal="true" aria-label="Sửa thông tin"></aside>
 </main>
+<!-- GitHub Pages only: shared Firebase database, one-time "Bạn là:" question, edit log, backups, owner history. Injected by build_github.py before the page script. -->
+<style>
+.gp-modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#0f172a80;padding:12px}
+.gp-modal[hidden]{display:none}
+.gp-box{width:min(420px,100%);max-height:90vh;overflow:auto;background:var(--card);color:var(--ink);border-radius:18px;padding:20px;box-shadow:0 20px 60px #0004;font-size:var(--fs)}
+.gp-box h2{margin:0 0 4px;font-size:var(--fs-h)}
+.gp-box p{margin:0 0 12px;color:var(--mute);font-size:var(--fs-s)}
+.gp-box label{display:block;font-size:var(--fs-s);font-weight:700;margin:10px 0 4px}
+.gp-box input[type=text],.gp-box input[type=password]{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--card);color:inherit}
+.gp-opt{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer;font-weight:700}
+.gp-opt:has(input:checked){border-color:var(--ink);background:var(--soft)}
+.gp-err{color:var(--redink);font-size:var(--fs-s);font-weight:700;min-height:1.2em;margin-top:8px}
+.gp-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.gp-row button{flex:1 1 auto;font:inherit;font-size:var(--fs-s);font-weight:700;min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer;white-space:normal}
+.gp-row .gp-go{background:var(--red);border-color:var(--red);color:#fff}
+.gp-chip{position:fixed;right:12px;bottom:12px;z-index:40;display:flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;box-shadow:0 4px 16px #0002;font-size:var(--fs-s)}
+.gp-chip[hidden]{display:none}
+.gp-chip button{font:inherit;font-weight:700;border:0;border-radius:999px;background:var(--soft);color:var(--ink);padding:5px 10px;cursor:pointer}
+.gp-log{list-style:none;margin:8px 0 0;padding:0}
+.gp-log li{border-top:1px solid var(--line);padding:10px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:var(--fs-s)}
+.gp-log li.gp-done{opacity:.5}
+.gp-log b{font-size:var(--fs)}
+.gp-log button{flex:none;font:inherit;font-size:var(--fs-s);font-weight:700;border-radius:999px;border:1.5px solid light-dark(#fca5a5,#991b1b);background:light-dark(#fef2f2,#450a0a);color:light-dark(#dc2626,#fecaca);padding:6px 12px;cursor:pointer}
+</style>
+<script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore-compat.js"></script>
+<script>
+(() => {
+  const CONFIG = {apiKey: 'AIzaSyDz233tG0yLXZjz7FT21wD0YP_pGqIKe6k', authDomain: 'family-tree-59456.firebaseapp.com', projectId: 'family-tree-59456',
+    storageBucket: 'family-tree-59456.firebasestorage.app', messagingSenderId: '416901120885', appId: '1:416901120885:web:012bb14c574249df41c93c'};
+  const OWNER_HASH = 'eb82d0724e989e7d536e213bb4c642e150ab0efcd4b1575105f757a5bb38744e';  // sha-256 of the owner's password
+  const FAMILY_HASH = '63b1019b14e0908fc9c991d9f0b908d1178bbbbf730f78a3ae880f9eb8d0ec1e';  // sha-256 of the relatives' password
+  const KEY = 'gia-pha-who';
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  let who = null; try { who = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  const setWho = w => { who = w; try { w ? localStorage.setItem(KEY, JSON.stringify(w)) : localStorage.removeItem(KEY); } catch (e) {} chip(); };
+  const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+  // ---- one-time "Bạn là:" question, shown before the first save
+  let asking = null;
+  function ask() {
+    if (who) return Promise.resolve(who);
+    if (asking) return asking;
+    return asking = new Promise(done => {
+      const m = document.createElement('div'); m.className = 'gp-modal';
+      m.innerHTML = `<div class="gp-box" role="dialog" aria-modal="true" aria-label="Bạn là ai">
+        <h2>Bạn là:</h2><p>Chỉ hỏi một lần trên máy này, trước khi lưu thay đổi.</p>
+        <label class="gp-opt"><input type="radio" name="gp-r" value="owner"> 1. Chí</label>
+        <div class="gp-f" data-for="owner" hidden><label for="gp-pw">Mật khẩu</label><input type="password" id="gp-pw" autocomplete="current-password"></div>
+        <label class="gp-opt"><input type="radio" name="gp-r" value="rel"> 2. Người thân của Chí</label>
+        <div class="gp-f" data-for="rel" hidden><label for="gp-name">Tên</label><input type="text" id="gp-name" autocomplete="name">
+          <label for="gp-rel">Quan hệ với Chí</label><input type="text" id="gp-rel" placeholder="VD: em họ, cô, chú">
+          <label for="gp-fpw">Mật khẩu</label><input type="password" id="gp-fpw" autocomplete="off"></div>
+        <div class="gp-err" role="alert"></div>
+        <div class="gp-row"><button class="gp-cancel" type="button">Chỉ xem (bỏ thay đổi)</button><button class="gp-go" type="button">Tiếp tục</button></div></div>`;
+      document.body.append(m);
+      const err = t => m.querySelector('.gp-err').textContent = t;
+      m.addEventListener('change', () => { const v = m.querySelector('input[name=gp-r]:checked')?.value; m.querySelectorAll('.gp-f').forEach(f => f.hidden = f.dataset.for !== v); m.querySelector(v === 'owner' ? '#gp-pw' : '#gp-name')?.focus(); err(''); });
+      m.querySelector('.gp-cancel').onclick = () => { try { localStorage.removeItem('family-tree-draft'); } catch (e) {} location.reload(); };
+      m.querySelector('.gp-go').onclick = async () => {
+        const v = m.querySelector('input[name=gp-r]:checked')?.value;
+        if (!v) return err('Hãy chọn 1 hoặc 2.');
+        if (v === 'owner') { if (await sha(m.querySelector('#gp-pw').value) !== OWNER_HASH) return err('Mật khẩu không đúng.'); setWho({role: 'owner'}); }
+        else { const name = m.querySelector('#gp-name').value.trim(), rel = m.querySelector('#gp-rel').value.trim(); if (!name || !rel) return err('Hãy điền Tên và Quan hệ với Chí.'); if (await sha(m.querySelector('#gp-fpw').value) !== FAMILY_HASH) return err('Mật khẩu không đúng.'); setWho({role: 'rel', name, rel}); }
+        m.remove(); asking = null; done(who);
+      };
+    });
+  }
+
+  // ---- small chip: who is editing; the owner also gets the history list
+  const chipEl = document.createElement('div'); chipEl.className = 'gp-chip'; chipEl.hidden = true;
+  function chip() {
+    if (!document.body.contains(chipEl)) document.body.append(chipEl);
+    chipEl.hidden = !who;
+    if (!who) return;
+    chipEl.innerHTML = (who.role === 'owner' ? '<span>Chí</span><button data-gp="log">Lịch sử chỉnh sửa</button>' : `<span>${esc(who.name)} (${esc(who.rel)})</span>`) + '<button data-gp="out" title="Đổi người">Đổi</button>';
+  }
+  chipEl.addEventListener('click', e => { const a = e.target.dataset.gp; if (a === 'out') setWho(null); if (a === 'log') history(); });
+
+  let fs = null;
+  // ---- owner: list relatives' edits; undo one = put that tab back to the version saved just before it
+  async function history() {
+    const m = document.createElement('div'); m.className = 'gp-modal';
+    m.innerHTML = '<div class="gp-box" role="dialog" aria-modal="true" aria-label="Lịch sử chỉnh sửa"><h2>Lịch sử chỉnh sửa</h2><p>Sửa đổi của người thân, mới nhất trước. Hoàn tác sẽ đưa nhánh về bản ngay trước lần sửa đó (các thay đổi sau đó của nhánh này cũng mất).</p><ul class="gp-log"><li>Đang tải…</li></ul><div class="gp-row"><button class="gp-close" type="button">Đóng</button></div></div>';
+    document.body.append(m);
+    m.querySelector('.gp-close').onclick = () => m.remove();
+    m.addEventListener('click', e => { if (e.target === m) m.remove(); });
+    const snap = await fs.collection('history').orderBy('t', 'desc').limit(200).get();
+    const rows = snap.docs.map(d => ({id: d.id, ...d.data()})).filter(r => r.by);
+    const ul = m.querySelector('.gp-log');
+    ul.innerHTML = rows.length ? rows.map(r => `<li class="${r.reverted ? 'gp-done' : ''}"><span><b>${esc(r.by.name)}</b> (${esc(r.by.rel)})<br>${esc(r.name || r.tab)}${r.deleted ? ' · xóa nhánh' : ''} · ${new Date(r.t).toLocaleString('vi-VN')}</span>${r.reverted ? 'Đã hoàn tác' : `<button data-id="${r.id}">Hoàn tác</button>`}</li>`).join('') : '<li>Chưa có sửa đổi nào của người thân.</li>';
+    ul.onclick = async e => {
+      const r = rows.find(x => x.id === e.target.dataset.id); if (!r) return;
+      if (!confirm(`Đưa nhánh "${r.name || r.tab}" về bản trước lần sửa của ${r.by.name}?`)) return;
+      e.target.disabled = true;
+      const all = (await fs.collection('history').where('tab', '==', r.tab).get()).docs.map(d => d.data()).filter(x => x.t < r.t && !x.deleted).sort((a, b) => b.t - a.t);
+      const prev = all[0];
+      if (prev) await api.doc('branches/' + r.tab).set(prev.data, {restoreOf: r.id}); else await api.doc('branches/' + r.tab).delete({restoreOf: r.id});
+      await fs.collection('history').doc(r.id).update({reverted: true});
+      e.target.closest('li').className = 'gp-done'; e.target.replaceWith('Đã hoàn tác');
+    };
+  }
+
+  // ---- the page's database: same calls it makes on claude.ai, plus a backup + log line for every save
+  const stamp = (tab, data, extra) => fs.collection('history').add({tab, t: Date.now(), at: firebase.firestore.FieldValue.serverTimestamp(), name: data?.name || null,
+    by: who && who.role === 'rel' ? {name: who.name, rel: who.rel} : null, data: data || null, ...extra});
+  const api = {
+    // the page waits for a snapshot confirmed by the server; Firestore only reports that change of state when asked to
+    collection: n => ({onSnapshot: (cb, err) => fs.collection(n).onSnapshot({includeMetadataChanges: true}, cb, err)}),
+    doc: path => {
+      const d = fs.doc(path), tab = path.split('/')[1], isTab = path.startsWith('branches/');
+      return {
+        async set(data, extra = {}) { if (isTab) await ask(); await d.set(data); if (isTab) await stamp(tab, data, extra); },
+        async delete(extra = {}) { if (isTab) await ask(); const old = isTab ? (await d.get()).data() : null; await d.delete(); if (isTab) await stamp(tab, old, {deleted: true, ...extra}); }
+      };
+    }
+  };
+
+  window.claude = {use: async name => {
+    if (name !== 'db' || !window.firebase) return null;
+    fs = firebase.initializeApp(CONFIG).firestore(); fs.settings({ignoreUndefinedProperties: true});
+    // first visit ever: copy the tree built into this page into the empty database (once)
+    try {
+      const seed = fs.doc('meta/seed');
+      if (!(await seed.get()).exists) {
+        await seed.set({t: Date.now()});
+        const B = JSON.parse(document.getElementById('data').textContent).branches;
+        for (const [i, b] of B.entries()) { const data = {name: b.name, order: i, group: b.group, roots: b.roots}; await fs.doc('branches/' + b.id).set(data); await stamp(b.id, data, {seed: true}); }
+      }
+    } catch (e) { console.warn('seed', e); }
+    chip();
+    return api;
+  }};
+})();
+</script>
+
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -682,7 +818,7 @@ function checkDraft() {
 function offline(msg) { db = null; if (!ready) { ready = true; checkDraft(); } setStatus(msg, true); }
 const loadTimer = setTimeout(() => { if (!ready) setStatus('Chưa kết nối được dữ liệu đã lưu, đang thử lại…', true); }, 10000);
 Promise.resolve(window.claude?.use?.('db')).then(d => {
-  if (!d) { clearTimeout(loadTimer); return offline('Bản xem trên GitHub: thay đổi chỉ lưu trên máy này'); }
+  if (!d) { clearTimeout(loadTimer); return offline('Không kết nối được dữ liệu chung, thay đổi chỉ giữ trên máy này'); }
   db = d;
   db.collection('branches').onSnapshot(snap => {
     if (snap.metadata.fromCache && !ready) return;  // wait for the store's own answer before showing or saving anything
@@ -700,7 +836,7 @@ Promise.resolve(window.claude?.use?.('db')).then(d => {
     }
     if (!ready) { ready = true; setStatus(rows.length ? 'Đã lưu' : 'Chưa có dữ liệu'); checkDraft(); }
   }, e => { clearTimeout(loadTimer); offline('Không kết nối được dữ liệu, thay đổi chỉ giữ trên máy này'); });
-}).catch(() => { clearTimeout(loadTimer); offline('Bản xem trên GitHub: thay đổi chỉ lưu trên máy này'); });
+}).catch(() => { clearTimeout(loadTimer); offline('Không kết nối được dữ liệu chung, thay đổi chỉ giữ trên máy này'); });
 let tscale = 1; try { tscale = +localStorage.getItem('family-tree-text-scale') || 1; } catch (e) {}
 function setScale(v) {
   tscale = Math.round(Math.min(1.45, Math.max(.85, v)) * 100) / 100;
