@@ -111,7 +111,7 @@ aside .check input{width:20px;height:20px;accent-color:#f59e0b}
 .gi.f{background:linear-gradient(135deg,#f472b6,#db2777)}
 .field{display:flex;gap:8px}
 .sec{border-top:1px solid var(--line);margin-top:16px;padding-top:4px}
-.sec h3{margin:8px 0 0;font-size:var(--fs-s);font-weight:800;color:var(--redink)}
+.sec h3{margin:8px 0 0;font-size:var(--fs);font-weight:700;color:var(--redink)}
 .g3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
 .g3 .check{margin:0 0 11px}
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
@@ -174,6 +174,8 @@ aside textarea{min-height:70px;resize:vertical}
 /* phone: header and tools take as little height as possible; tools scroll sideways in one row; no minimap (pinch + Xem toàn bộ do its job) */
 .phone,.ph{display:none}
 select.phone{font-size:var(--fs-s);font-weight:700;min-height:36px;border:1px solid transparent;border-radius:999px;background:var(--soft);padding:0 12px;flex:none}
+/* popup: one text size (--fs) for labels, fields, buttons, section titles and hints; only the name heading is bigger (--fs-h) */
+aside label,aside .check,aside .btn,aside h3,aside .path,aside .hint,aside .confirm,aside select,aside input,aside textarea{font-size:var(--fs)}
 /* header + toolbar: one text size (--fs) and one weight for every control; bold only for what is selected, counts lighter */
 header .count,nav button,nav small,select.phone,.tools .btn,.tools .seg button,.tools .seg>span,#tsv,#zv,.pastechip button{font-size:var(--fs)}
 nav button,.tools .btn,.tools .seg button,select.phone,.pastechip button{font-weight:600}
@@ -181,12 +183,13 @@ nav small,.tools .seg>span,#tsv,#zv{font-weight:500}
 nav .grp button{font-weight:600}
 nav button[aria-pressed=true],nav .grp button[aria-pressed=true],nav button[aria-selected=true],.tools .seg button[aria-pressed=true]{font-weight:700}
 /* wide: [search, Đời] ... gap ... [view and edit tools] */
+@media(min-width:1401px){header .search{margin-left:auto;flex:0 1 220px;min-height:38px;border:1px solid transparent;border-radius:999px;background:var(--soft);padding:0 14px;color:var(--mute)}header .search:focus-within{background:var(--card);border-color:var(--line)}header .search input{width:100%}}
 @media(min-width:1201px){header{flex-wrap:nowrap;align-items:center;gap:12px 20px}nav{flex:1 1 auto;flex-basis:auto;margin-top:0}.tools{justify-content:space-between}.tools .grow{display:none}.tools .search{flex:1 1 160px;max-width:240px}.search input{width:100%}}
 .tools>*{order:2}.tools .search,#depth{order:0}.tools .grow{order:1}#status{order:3}
 /* toolbar layouts by width: >1200 one row; 701-1200 two even rows; phone below */
 @media(max-width:1200px){nav .grp::after{display:none}header{align-items:center}header>nav{display:contents}nav .grp{order:1;margin:0 0 0 auto}header::after{content:'';flex-basis:100%;order:2}nav>button{order:3}.tools{flex-wrap:wrap}.tools::after{content:'';flex-basis:100%;order:3}.tools .search{order:1;flex:1 1 180px}#depth{order:2}#pastebox{order:2}.tools>.seg:not(#depth){order:4}.sizes{order:5}.tools .grow{order:6;display:block;flex:1}#fit{order:7}#addroot{order:8}#status{order:9;flex-basis:100%}}
 @media(max-width:1400px){#depth>span .lbl{display:none}}
-@media(max-width:1600px){#fit .lbl,#addroot .lbl,#pastet{display:none}#fit,#addroot{width:36px;padding:0;justify-content:center}.pastechip #paste{padding:0 6px 0 12px}}
+@media(max-width:1400px){#fit .lbl,#addroot .lbl,#pastet{display:none}#fit,#addroot{width:36px;padding:0;justify-content:center}.pastechip #paste{padding:0 6px 0 12px}}
 @media(max-width:700px){.tools::after{display:none}nav .grp button{padding:0 9px}nav .grp small{margin-left:4px}header{flex-wrap:wrap;align-items:center;gap:6px 4px;padding:8px 10px}header>nav{display:contents}header::after{content:'';flex-basis:100%;order:2}header h1{order:0;margin-right:auto}nav .grp{order:1;margin:0}#tabsel{order:3}nav .tabedit{order:4}nav .tabadd{order:5}#fit2{order:6}#addroot2{order:7}header .count{display:none}nav{flex:1;flex-basis:auto;margin-top:0;gap:4px;overflow:visible}nav .tabedit,nav .tabadd{width:34px;min-height:34px}select.phone{display:block;min-width:0}nav button[role=tab]{display:none}#tabsel{flex:1 1 0;max-width:260px;background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='white'/%3E%3Cpath d='M8.5 10.5l3.5 3.5 3.5-3.5' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 6px center/24px 24px;color:var(--bg);appearance:none;-webkit-appearance:none;padding-right:38px}.tools{gap:6px;padding:6px 10px}.tools .grow{display:none}#status{flex-basis:100%}.tools .search{order:1;flex:none;width:34px;min-height:34px;padding:0;justify-content:center;cursor:pointer}.tools .search:not(.open)>:not(svg){display:none}.tools .search.open{order:0;flex:1 1 100%;width:auto;padding:0 12px;justify-content:flex-start}.search input{flex:1;width:auto}#depth{order:2;flex:1 1 230px}#depth button{flex:1;padding:0 4px}#depth button:last-child{flex:none;padding:0 10px}#depth>span{padding:0 2px 0 8px;font-weight:700}#depth .lbl{display:none}#depth .ph{display:inline}#fit,#addroot{display:none}#fit2,#addroot2{display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink)}#pastebox{order:3}.tools>.seg{order:6;flex:none}.sizes{order:7;flex:1 1 200px;gap:6px}#addroot{order:8}.sizes .seg{flex:1;justify-content:space-between}#status{order:9}.tools>*,.sizes>*,.tools .seg>*{min-width:auto}.tools .lbl,#pastet{display:none}.tools .btn:has(svg){width:34px;min-height:34px;padding:0;justify-content:center}.pastechip #paste{padding:0 4px 0 10px}.tools .seg button{padding:0 7px;min-height:32px}#tsv,#zv{min-width:2.9em;padding:0}#mini{display:none}}
 @media(prefers-reduced-motion:no-preference){#layer.anim{transition:transform .35s ease}}
 </style>
@@ -223,23 +226,23 @@ nav button[aria-pressed=true],nav .grp button[aria-pressed=true],nav button[aria
 .gp-modal[hidden]{display:none}
 .gp-box{width:min(420px,100%);max-height:90vh;overflow:auto;background:var(--card);color:var(--ink);border-radius:18px;padding:20px;box-shadow:0 20px 60px #0004;font-size:var(--fs)}
 .gp-box h2{margin:0 0 4px;font-size:var(--fs-h)}
-.gp-box p{margin:0 0 12px;color:var(--mute);font-size:var(--fs-s)}
-.gp-box label{display:block;font-size:var(--fs-s);font-weight:700;margin:10px 0 4px}
+.gp-box p{margin:0 0 12px;color:var(--mute);font-size:var(--fs)}
+.gp-box label{display:block;font-size:var(--fs);font-weight:700;margin:10px 0 4px}
 .gp-box input[type=text],.gp-box input[type=password]{width:100%;font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--card);color:inherit}
 .gp-opt{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer;font-weight:700}
 .gp-opt:has(input:checked){border-color:var(--ink);background:var(--soft)}
-.gp-err{color:var(--redink);font-size:var(--fs-s);font-weight:700;min-height:1.2em;margin-top:8px}
+.gp-err{color:var(--redink);font-size:var(--fs);font-weight:700;min-height:1.2em;margin-top:8px}
 .gp-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.gp-row button{flex:1 1 auto;font:inherit;font-size:var(--fs-s);font-weight:700;min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer;white-space:normal}
+.gp-row button{flex:1 1 auto;font:inherit;font-size:var(--fs);font-weight:700;min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer;white-space:normal}
 .gp-row .gp-go{background:var(--red);border-color:var(--red);color:#fff}
-.gp-chip{position:fixed;right:12px;bottom:12px;z-index:40;display:flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;box-shadow:0 4px 16px #0002;font-size:var(--fs-s)}
+.gp-chip{position:fixed;right:12px;bottom:12px;z-index:40;display:flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;box-shadow:0 4px 16px #0002;font-size:var(--fs)}
 .gp-chip[hidden]{display:none}
 .gp-chip button{font:inherit;font-weight:700;border:0;border-radius:999px;background:var(--soft);color:var(--ink);padding:5px 10px;cursor:pointer}
 .gp-log{list-style:none;margin:8px 0 0;padding:0}
-.gp-log li{border-top:1px solid var(--line);padding:10px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:var(--fs-s)}
+.gp-log li{border-top:1px solid var(--line);padding:10px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:var(--fs)}
 .gp-log li.gp-done{opacity:.5}
 .gp-log b{font-size:var(--fs)}
-.gp-log button{flex:none;font:inherit;font-size:var(--fs-s);font-weight:700;border-radius:999px;border:1.5px solid light-dark(#fca5a5,#991b1b);background:light-dark(#fef2f2,#450a0a);color:light-dark(#dc2626,#fecaca);padding:6px 12px;cursor:pointer}
+.gp-log button{flex:none;font:inherit;font-size:var(--fs);font-weight:700;border-radius:999px;border:1.5px solid light-dark(#fca5a5,#991b1b);background:light-dark(#fef2f2,#450a0a);color:light-dark(#dc2626,#fecaca);padding:6px 12px;cursor:pointer}
 </style>
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore-compat.js"></script>
@@ -532,16 +535,16 @@ function mini() {
 }
 function moveMini(e) { const c = $('#mini'), m = c._m, r = c.getBoundingClientRect(), st = $('#stage'); if (!m) return;
   const wx = (e.clientX - r.left - m.ox) / m.s, wy = (e.clientY - r.top - m.oy) / m.s; view.x = st.clientWidth / 2 - wx * view.k; view.y = st.clientHeight / 2 - wy * view.k; apply(); }
-// user's lower limit for page zoom: 70%, except on phones (≤700px) and Xem toàn bộ
-const phone = () => innerWidth <= 700, kmin = low => phone() ? low : .7;
-function zoomAt(f, cx, cy) { const k = Math.min(2, Math.max(Math.min(kmin(.12), view.k), view.k * f)); view.x = cx - (cx - view.x) * k / view.k; view.y = cy - (cy - view.y) * k / view.k; view.k = k; apply(); }
+// user's lower limit for page zoom: 70%, 60% on phones (≤700px); Xem toàn bộ is exempt
+const kmin = () => innerWidth <= 700 ? .6 : .7;
+function zoomAt(f, cx, cy) { const k = Math.min(2, Math.max(Math.min(kmin(), view.k), view.k * f)); view.x = cx - (cx - view.x) * k / view.k; view.y = cy - (cy - view.y) * k / view.k; view.k = k; apply(); }
 function fit() {
   const st = $('#stage'), w = st.clientWidth - 40, h = st.clientHeight - 40, bw = bounds.x1 - bounds.x0, bh = bounds.y1 - bounds.y0;
   // Xem toàn bộ: no 70% floor
   view.k = Math.min(1, w / bw, h / bh); view.x = 20 - bounds.x0 * view.k + Math.max(0, (w - bw * view.k) / 2); view.y = 20 - bounds.y0 * view.k + Math.max(0, (h - bh * view.k) / 2); apply(true);
 }
 // fit the width, start at the top; scrolling then runs down the tree like a page
-function home() { const st = $('#stage'), w = st.clientWidth; view.k = Math.max(kmin(.45), Math.min(1, (w - 48) / (bounds.x1 - bounds.x0))); view.x = Math.max(16, (w - (bounds.x1 - bounds.x0) * view.k) / 2); view.y = 20 - bounds.y0 * view.k; apply(true); }
+function home() { const st = $('#stage'), w = st.clientWidth; view.k = Math.max(kmin(), Math.min(1, (w - 48) / (bounds.x1 - bounds.x0))); view.x = Math.max(16, (w - (bounds.x1 - bounds.x0) * view.k) / 2); view.y = 20 - bounds.y0 * view.k; apply(true); }
 function focusOn(id) {
   const p = pos[id], st = $('#stage'); if (!p) return;
   view.k = Math.max(view.k, .8); view.x = st.clientWidth / 2 - (p.x + CW / 2) * view.k; view.y = st.clientHeight / 2 - (p.y + (hgt[id] || 56) / 2) * view.k; apply(true);
@@ -703,6 +706,10 @@ $('#addroot').onclick = $('#addroot2').onclick = () => act('addroot');
 $('#pastex').onclick = () => { clip = null; render(); };
 $('#paste').onclick = () => { if (!clip) return; const c = reid(clip); linkOriginal(); focus = null; change(() => branch.roots.push(c)); focusOn(c.id); };
 $('#fit').onclick = $('#fit2').onclick = fit;
+// over 1400px the search box sits at the right end of the first bar, freeing the toolbar for full button names
+const wideMQ = matchMedia('(min-width:1401px)');
+const placeSearch = () => { const s = $('.search'), h = $('header'); if (wideMQ.matches) { if (s.parentElement !== h) h.append(s); } else if (s.parentElement === h) $('.tools').prepend(s); };
+wideMQ.addEventListener('change', placeSearch); placeSearch();
 $('#tabs').addEventListener('change', e => e.target.id === 'tabsel' && switchTo(DATA.branches.find(b => b.id === e.target.value)));
 $('#zin').onclick = () => { const s = $('#stage'); zoomAt(1.1, s.clientWidth / 2, s.clientHeight / 2); };
 $('#zv').onclick = () => { const s = $('#stage'); zoomAt(1 / view.k, s.clientWidth / 2, s.clientHeight / 2); };
@@ -713,8 +720,8 @@ $('#q').addEventListener('input', () => {
   if (q) walk(branch.roots, n => { if (norm(n.name + ' ' + n.spouse + ' ' + n.note + ' ' + (n.place || '')).includes(q)) hits.push(n.id); });
   hitAt = 0; showHit();
 });
-$('.tools .search').addEventListener('click', () => { $('.tools .search').classList.add('open'); $('#q').focus(); });
-$('#q').addEventListener('blur', () => { if (!$('#q').value.trim()) $('.tools .search').classList.remove('open'); });
+$('.search').addEventListener('click', () => { $('.search').classList.add('open'); $('#q').focus(); });
+$('#q').addEventListener('blur', () => { if (!$('#q').value.trim()) $('.search').classList.remove('open'); });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter' && hits.length) { hitAt = (hitAt + 1) % hits.length; showHit(); } });
 function showHit() {
   $('#qn').textContent = $('#q').value.trim() ? (hits.length ? `${hitAt + 1}/${hits.length}` : 'Không thấy') : '';
