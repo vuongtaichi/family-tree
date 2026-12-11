@@ -260,13 +260,14 @@ nav button[aria-pressed=true],nav .grp button[aria-pressed=true],nav button[aria
 
   // ---- one-time "Bạn là:" question, shown before the first save
   let asking = null;
-  function ask() {
+  // asked once on a device's first visit (onOpen: Chỉ xem just closes it), and again before the first save if still unanswered
+  function ask(onOpen) {
     if (who) return Promise.resolve(who);
     if (asking) return asking;
     return asking = new Promise(done => {
       const m = document.createElement('div'); m.className = 'gp-modal';
       m.innerHTML = `<div class="gp-box" role="dialog" aria-modal="true" aria-label="Bạn là ai">
-        <h2>Bạn là:</h2><p>Chỉ cần trả lời nếu bạn muốn sửa gia phả (chỉ hỏi một lần trên máy này). Nếu chỉ xem, không cần trả lời: bấm <b>Chỉ xem</b>, thay đổi vừa làm sẽ không được lưu.</p>
+        <h2>Bạn là:</h2><p>Chỉ cần trả lời nếu bạn muốn sửa gia phả (chỉ hỏi một lần trên máy này). Nếu chỉ xem, không cần trả lời: bấm <b>Chỉ xem</b>${onOpen ? '' : ', thay đổi vừa làm sẽ không được lưu'}.</p>
         <label class="gp-opt"><input type="radio" name="gp-r" value="owner"> 1. Chí</label>
         <div class="gp-f" data-for="owner" hidden><label for="gp-pw">Mật khẩu</label><input type="password" id="gp-pw" autocomplete="current-password"></div>
         <label class="gp-opt"><input type="radio" name="gp-r" value="rel"> 2. Người thân của Chí</label>
@@ -278,7 +279,7 @@ nav button[aria-pressed=true],nav .grp button[aria-pressed=true],nav button[aria
       document.body.append(m);
       const err = t => m.querySelector('.gp-err').textContent = t;
       m.addEventListener('change', () => { const v = m.querySelector('input[name=gp-r]:checked')?.value; m.querySelectorAll('.gp-f').forEach(f => f.hidden = f.dataset.for !== v); m.querySelector(v === 'owner' ? '#gp-pw' : '#gp-name')?.focus(); err(''); });
-      m.querySelector('.gp-cancel').onclick = () => { try { localStorage.removeItem('family-tree-draft'); } catch (e) {} location.reload(); };
+      m.querySelector('.gp-cancel').onclick = () => { if (onOpen) { m.remove(); asking = null; done(null); return; } try { localStorage.removeItem('family-tree-draft'); } catch (e) {} location.reload(); };
       m.querySelector('.gp-go').onclick = async () => {
         const v = m.querySelector('input[name=gp-r]:checked')?.value;
         if (!v) return err('Hãy chọn 1 hoặc 2.');
@@ -293,11 +294,11 @@ nav button[aria-pressed=true],nav .grp button[aria-pressed=true],nav button[aria
   const chipEl = document.createElement('div'); chipEl.className = 'gp-chip'; chipEl.hidden = true;
   function chip() {
     if (!document.body.contains(chipEl)) document.body.append(chipEl);
-    chipEl.hidden = !who;
-    if (!who) return;
+    chipEl.hidden = false;
+    if (!who) { chipEl.innerHTML = '<span>Đang xem</span><button data-gp="who">Bạn là ai?</button>'; return; }  // a viewer can still answer later to edit
     chipEl.innerHTML = (who.role === 'owner' ? '<span>Chí</span><button data-gp="log">Lịch sử chỉnh sửa</button>' : `<span>${esc(who.name)} (${esc(who.rel)})</span>`) + '<button data-gp="out" title="Đổi người">Đổi</button>';
   }
-  chipEl.addEventListener('click', e => { const a = e.target.dataset.gp; if (a === 'out') setWho(null); if (a === 'log') history(); });
+  chipEl.addEventListener('click', e => { const a = e.target.dataset.gp; if (a === 'out') setWho(null); if (a === 'log') history(); if (a === 'who') ask(true); });
 
   let fs = null;
   // ---- owner: list relatives' edits; undo one = put that tab back to the version saved just before it
@@ -332,8 +333,8 @@ nav button[aria-pressed=true],nav .grp button[aria-pressed=true],nav button[aria
     doc: path => {
       const d = fs.doc(path), tab = path.split('/')[1], isTab = path.startsWith('branches/');
       return {
-        async set(data, extra = {}) { if (isTab) await ask(); await d.set(data); if (isTab) await stamp(tab, data, extra); },
-        async delete(extra = {}) { if (isTab) await ask(); const old = isTab ? (await d.get()).data() : null; await d.delete(); if (isTab) await stamp(tab, old, {deleted: true, ...extra}); }
+        async set(data, extra = {}) { if (isTab && !(await ask())) throw {code: 'unidentified'}; await d.set(data); if (isTab) await stamp(tab, data, extra); },
+        async delete(extra = {}) { if (isTab && !(await ask())) throw {code: 'unidentified'}; const old = isTab ? (await d.get()).data() : null; await d.delete(); if (isTab) await stamp(tab, old, {deleted: true, ...extra}); }
       };
     }
   };
@@ -351,6 +352,7 @@ nav button[aria-pressed=true],nav .grp button[aria-pressed=true],nav button[aria
       }
     } catch (e) { console.warn('seed', e); }
     chip();
+    try { if (!who && !localStorage.getItem('gia-pha-seen')) { localStorage.setItem('gia-pha-seen', '1'); ask(true); } } catch (e) {}
     return api;
   }};
 })();
