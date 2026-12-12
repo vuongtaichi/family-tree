@@ -674,7 +674,7 @@ function tabPanel(el) {
 }
 function moveToTab(id, bid) {
   const f = find(id), to = DATA.branches.find(b => b.id === bid); if (!f || !to || to === f.b) return;
-  change(() => { f.list.splice(f.list.indexOf(f.n), 1); to.roots.push(f.n); sel = null; });
+  change(() => { if (f.parent) unshareKid(f); f.list.splice(f.list.indexOf(f.n), 1); to.roots.push(f.n); sel = null; });  // it leaves every copy of its old parents too
   switchTo(to);
 }
 function addConfirm(el, f, desc) {
