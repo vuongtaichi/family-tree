@@ -507,7 +507,7 @@ body:has(aside.open) .savebar{padding-right:68px}
     }
   };
 
-  window.claude = {use: async name => {
+  window.claude = {canSave: () => !!who, use: async name => {  // canSave: the page's own background fixes save only for someone who answered "Bạn là:" (a viewer would get the question)
     if (name !== 'db' || !window.firebase) return null;
     fs = firebase.initializeApp(CONFIG).firestore(); fs.settings({ignoreUndefinedProperties: true});
     // first visit ever: copy the tree built into this page into the empty database (once)
@@ -547,15 +547,33 @@ const linkOriginal = () => { const o = find(clip.id); if (o) walk([o.n], n => { 
 // boxes for the same person share a link id (lid); lrev marks a box whose main person and spouse are the other way round
 const reid = n => ({...n, id: newId(), lid: n.lid || n.id, children: n.children.map(reid)});
 const PF = ['name', 'by', 'dy', 'dead'], SF = ['spouse', 'sby', 'sdy', 'sdead'], SH = ['place', 'note', 'star'];
-function syncFrom(src) {
+// t = edit time, kept on every copy as lt so drifted copies can be healed from the newest (healLinks)
+function syncFrom(src, t = Date.now()) {
   if (!src.lid) return;
+  if (t) src.lt = t;
   for (const b of DATA.branches) walk(b.roots, m => {
     if (m === src || m.lid !== src.lid) return;
+    if (t) m.lt = t;
     const same = !!m.lrev === !!src.lrev;
     const put = (to, from) => to.forEach((k, i) => { const v = src[from[i]]; if (v === undefined) delete m[k]; else m[k] = v; });
     put(same ? PF : SF, PF); put(same ? SF : PF, SF); put(SH, SH);
     if (same) { if (src.g === undefined) delete m.g; else m.g = src.g; }
   });
+}
+// linked boxes whose details drifted apart: the copy edited last (lt) wins, else the most filled-in one (a tie is left alone); true if anything changed
+function healLinks() {
+  const g = {}; for (const b of DATA.branches) walk(b.roots, n => { if (n.lid) (g[n.lid] ||= []).push(n); });
+  const v = x => x === undefined || x === '' ? '' : JSON.stringify(x), filled = n => [...PF, ...SF, ...SH].filter(k => v(n[k])).length;
+  const same = (a, b) => { const s = !!a.lrev === !!b.lrev; return PF.every((k, i) => v(a[k]) === v(b[(s ? PF : SF)[i]])) && SF.every((k, i) => v(a[k]) === v(b[(s ? SF : PF)[i]])) && SH.every(k => v(a[k]) === v(b[k])) && (!s || v(a.g) === v(b.g)); };
+  let up = false;
+  for (const xs of Object.values(g)) {
+    if (xs.length < 2 || xs.every(m => same(xs[0], m))) continue;
+    const t = Math.max(...xs.map(m => m.lt || 0)), c = t ? xs.filter(m => m.lt === t) : xs, f = c.map(filled), top = Math.max(...f);
+    const tops = c.filter((m, i) => f[i] === top), w = tops[0];
+    if (!tops.every(m => same(w, m))) continue;  // two different versions, equally filled in: no way to tell which is right
+    syncFrom(w, w.lt || 0); up = true;
+  }
+  return up;
 }
 const pairKey = n => { const c = s => (s || '').replace(/\(.*?\)/g, '').replace(/mất/gi, '').trim().toLowerCase(); const a = c(n.name), b = c(n.spouse); return a && b && !/^con (gái|trai)$/.test(a) && !/^con (gái|trai)$/.test(b) ? [a, b] : null; };
 // link boxes whose name and spouse match (either way round) in more than one place; returns true if anything changed
@@ -1063,7 +1081,7 @@ Promise.resolve(window.claude?.use?.('db')).then(d => {
       if (sel && !find(sel)) sel = null;
       render();
       // one-time upgrade: people marked by "(mất)" or a year range get their "Đã mất" box ticked
-      if (!snap.metadata.fromCache) { let up = false; for (const b of DATA.branches) walk(b.roots, n => { if (n.dead === undefined && isDead(n.name)) { n.dead = true; up = true; } if (n.sdead === undefined && n.spouse && isDead(n.spouse)) { n.sdead = true; up = true; } }); if (autoLink()) up = true; if (up) save(); }
+      if (!snap.metadata.fromCache) { let up = false; for (const b of DATA.branches) walk(b.roots, n => { if (n.dead === undefined && isDead(n.name)) { n.dead = true; up = true; } if (n.sdead === undefined && n.spouse && isDead(n.spouse)) { n.sdead = true; up = true; } }); if (autoLink()) up = true; if (healLinks()) up = true; if (up && window.claude?.canSave?.() !== false) save(); }
     }
     if (!ready) { ready = true; setStatus(rows.length ? 'Đã lưu' : 'Chưa có dữ liệu'); checkDraft(); }
   }, e => { clearTimeout(loadTimer); offline('Không kết nối được dữ liệu, thay đổi chỉ giữ trên máy này'); });
