@@ -148,13 +148,6 @@ aside .field select{width:auto}
 .fold{position:absolute;right:-1px;top:50%;transform:translate(50%,-50%);min-width:2.4em;height:2.4em;border-radius:1.2em;border:2px solid var(--card);background:var(--kc);color:#fff;font-size:var(--fs);font-weight:700;padding:0 7px;box-shadow:0 2px 10px color-mix(in srgb,var(--kc) 50%,transparent)}
 .fold:hover{transform:translate(50%,-50%) scale(1.1)}
 .fold.closed{box-shadow:0 0 0 3px color-mix(in srgb,var(--kc) 30%,transparent),0 2px 10px color-mix(in srgb,var(--kc) 50%,transparent)}
-#crumb[hidden]{display:none}
-#crumb{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);z-index:2;display:flex;align-items:center;gap:12px;padding:6px 8px 6px 6px;border-radius:999px;background:color-mix(in srgb,var(--card) 85%,transparent);backdrop-filter:blur(12px);border:1px solid var(--line);box-shadow:0 8px 28px #0f172a24;max-width:calc(100% - 28px)}
-.back{flex:none;width:38px;height:38px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);display:grid;place-items:center}
-.back:hover{background:var(--red)}
-#crumb small{display:block;font-size:var(--fs-s);color:var(--mute);line-height:1.2}
-#crumb b{display:block;font-size:var(--fs);line-height:1.3;overflow-wrap:break-word}
-.chip{flex:none;font-size:var(--fs-s);font-weight:700;padding:5px 12px;border-radius:999px;background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--redink);white-space:nowrap}
 /* wide screens: outline of Đời 1 people and their children at the left edge, above the minimap; marks in generation colours, names on hover, click flies to the box */
 #toc{display:none}
 @container bars (width > 64em){
@@ -282,7 +275,7 @@ nav button[aria-pressed=true],nav .grp button[aria-pressed=true],nav button[aria
   <span id="status" role="status" hidden></span>
 </div>
 <main>
-  <div id="stage"><div id="layer"></div><div id="crumb" hidden><button class="back" data-act="unfocus" aria-label="Về tất cả tổ tiên" title="Về tất cả tổ tiên"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><div><small>Cây của</small><b id="crumbt"></b></div><span class="chip" id="crumbn"></span></div><canvas id="mini" aria-label="Bản đồ thu nhỏ: bấm để di chuyển"></canvas><div id="toc" role="navigation" aria-label="Mục lục"></div></div>
+  <div id="stage"><div id="layer"></div><canvas id="mini" aria-label="Bản đồ thu nhỏ: bấm để di chuyển"></canvas><div id="toc" role="navigation" aria-label="Mục lục"></div></div>
   <div id="scrim" data-act="close"></div><aside id="panel" tabindex="-1" role="dialog" aria-modal="true" aria-label="Sửa thông tin"></aside>
 </main>
 <!-- GitHub Pages only: shared Firebase database, one-time "Bạn là:" question, edit log, backups, owner history. Injected by build_github.py before the page script. -->
@@ -582,7 +575,7 @@ let CW = 280, COL = 330; const GAP = 12, PAD = 14, DRAFT = 'family-tree-draft';
 const PAL = ['#f43f5e', '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#14b8a6', '#f97316', '#ec4899'];
 let DATA = JSON.parse($('#data').textContent);
 let branch = DATA.branches.find(b => '#' + b.id === location.hash) || DATA.branches[0];
-let editTab = null, focus = null, sel = null, dirty = false, confirmDel = false, hits = [], hitAt = 0, depth = 0;
+let editTab = null, sel = null, dirty = false, confirmDel = false, hits = [], hitAt = 0, depth = 0;
 const undo = [], redo = [], folded = new Set(), view = {x: 40, y: 60, k: .9}, pos = {}, col = {}, hgt = {};
 let bounds = {x0: 0, y0: 0, x1: 1, y1: 1};
 
@@ -722,10 +715,7 @@ function render() {
     `<button class="tabadd" data-act="tabadd" aria-label="Thêm nhánh" title="Thêm nhánh">+</button>`;
   const md = maxDepth();
   $('#depth').innerHTML = '<span><span class="lbl">Hiện đến</span><span class="ph">Đời</span></span>' + Array.from({length: md + 1}, (_, i) => i + 1).map(d => `<button data-depth="${d}" aria-pressed="${depth === d}" aria-label="Đời ${d}"><span class="lbl">Đời </span>${d}</button>`).join('') + `<button data-depth="0" aria-pressed="${!depth}">Tất cả</button>`;
-  if (focus && !find(focus)) focus = null;
-  const F = focus && find(focus), top = F ? [F.n] : branch.roots, base = F ? F.d : 0;
-  $('#crumb').hidden = !F;
-  if (F) { $('#crumbt').textContent = F.n.name + (F.n.spouse ? ' & ' + F.n.spouse : ''); $('#crumbn').textContent = count([F.n]).p + ' người'; }
+  const top = branch.roots;
   // one colour per generation
   walk(branch.roots, (n, p, d) => col[n.id] = PAL[d % PAL.length]);
   // number each box among its siblings (1, 2, 3… under each parent); headers count the whole generation
@@ -735,7 +725,7 @@ function render() {
   const show = (n, parent, d) => { vis.push({n, parent, d}); if (!folded.has(n.id)) n.children.forEach(c => show(c, n, d + 1)); };
   top.forEach(n => show(n, null, 0));
   // cards first, measured, then placed: each card is as tall as its full text
-  $('#layer').innerHTML = vis.map(({n, parent}) => `<div class="card${parent || F ? '' : ' root'}${n.id === sel ? ' sel' : ''}${hits.includes(n.id) ? ' hit' : ''}${n.star ? ' star' : ''}" data-id="${n.id}" tabindex="0" role="button" title="Bấm để sửa · kéo để di chuyển" style="--c:${col[n.id]}">
+  $('#layer').innerHTML = vis.map(({n, parent}) => `<div class="card${parent ? '' : ' root'}${n.id === sel ? ' sel' : ''}${hits.includes(n.id) ? ' hit' : ''}${n.star ? ' star' : ''}" data-id="${n.id}" tabindex="0" role="button" title="Bấm để sửa · kéo để di chuyển" style="--c:${col[n.id]}">
       <span class="av" title="${esc(parent ? 'Con thứ ' + num[n.id] + ' của ' + parent.name : 'Số ' + num[n.id])}">${num[n.id]}</span><div><b>${gIcon(gOf(n))}<span>${esc(n.name || 'Chưa đặt tên')}${yrs(n.by, n.dy)}</span>${deadMark(n.dead, n.name, n.dy)}</b>${n.spouse ? `<i><span>${esc(n.spouse)}${yrs(n.sby, n.sdy)}</span>${deadMark(n.sdead, n.spouse, n.sdy)}</i>` : ''}${n.place ? `<span class="pl" title="${esc('Nơi ở: ' + n.place)}">${PIN}${esc(n.place.split(/\s*[-–]\s*/)[0])}</span>` : ''}${n.note ? `<u>${esc(n.note)}</u>` : ''}</div>
       ${n.children.length ? `<button class="fold${folded.has(n.id) ? ' closed' : ''}" data-fold="${n.id}" style="--kc:${col[n.id]}" title="${n.children.length} người con ở đời sau · bấm để ${folded.has(n.id) ? 'hiện' : 'ẩn'}" aria-label="${folded.has(n.id) ? 'Hiện' : 'Ẩn'} ${n.children.length} người con">${folded.has(n.id) ? '+' : ''}${n.children.length}</button>` : ''}</div>`).join('');
   const els = {}; for (const el of $('#layer').querySelectorAll('.card')) { els[el.dataset.id] = el; hgt[el.dataset.id] = el.offsetHeight; }
@@ -763,10 +753,10 @@ function render() {
     ks.forEach(c => { const q = pos[c.id], x1 = p.x + CW, y1 = p.y + hgt[n.id] / 2, y2 = q.y + hgt[c.id] / 2, xm = (x1 + q.x) / 2;
       lines += `<path d="M${x1} ${y1}C${xm} ${y1} ${xm} ${y2} ${q.x} ${y2}" stroke="${col[c.id]}"/>`; });
   });
-  const gens = Array.from({length: top.length ? maxD + 1 : 0}, (_, i) => `<div class="gen" style="left:${i * COL}px;top:-36px;color:${PAL[(base + i) % PAL.length]}">Đời ${base + i + 1} · ${gc[i]} người</div>`).join('');
+  const gens = Array.from({length: top.length ? maxD + 1 : 0}, (_, i) => `<div class="gen" style="left:${i * COL}px;top:-36px;color:${PAL[i % PAL.length]}">Đời ${i + 1} · ${gc[i]} người</div>`).join('');
   $('#layer').insertAdjacentHTML('afterbegin', gens + `<svg width="1" height="1">${groups}<g fill="none" stroke-width="2" stroke-opacity=".55">${lines}</g></svg>`);
   const ps = Object.entries(pos);
-  bounds = ps.length ? {x0: 0, y0: F ? -100 : -40, x1: Math.max(...ps.map(([, p]) => p.x)) + CW, y1: Math.max(...ps.map(([id, p]) => p.y + hgt[id]))} : {x0: 0, y0: 0, x1: 1, y1: 1};
+  bounds = ps.length ? {x0: 0, y0: -40, x1: Math.max(...ps.map(([, p]) => p.x)) + CW, y1: Math.max(...ps.map(([id, p]) => p.y + hgt[id]))} : {x0: 0, y0: 0, x1: 1, y1: 1};
   $('#stage').querySelector('.empty')?.remove();
   $('#mini').hidden = !branch.roots.length;
   if (!branch.roots.length) $('#stage').insertAdjacentHTML('beforeend', `<div class="empty"><p>Chưa có ai trong ${esc(branch.name)}.</p><button class="btn primary" data-act="addroot">Thêm người đầu tiên</button></div>`);
@@ -906,8 +896,7 @@ function addPerson(list, at, parent) {
 }
 function act(a) {
   const f = sel && find(sel);
-  if (a === 'unfocus') { focus = null; render(); return home(); }
-  if (a === 'addroot') { focus = null; return addPerson(branch.roots, branch.roots.length, null); }
+  if (a === 'addroot') { return addPerson(branch.roots, branch.roots.length, null); }
   if (a === 'done') { if (saveTimer) { clearTimeout(saveTimer); flush(); } sel = null; editTab = null; confirmDel = false; return render(); }
   if (a === 'close') { sel = null; editTab = null; confirmDel = false; return render(); }
   if (a === 'tabadd') { const b = {id: newId(), name: 'Nhánh mới', group: grp(branch), roots: []}; change(() => DATA.branches.push(b)); switchTo(b); editTab = b.id; render(); const i = $('#t-name'); if (i) { i.focus(); i.select(); } return; }
@@ -941,7 +930,7 @@ function act(a) {
 }
 const GROUPS = [['noi', 'Nội'], ['ngoai', 'Ngoại'], ['nuoi', 'Nuôi']], lastIn = {};
 const grp = b => GROUPS.some(g => g[0] === b.group) ? b.group : (b.id === 'noi' ? 'noi' : 'ngoai');
-function switchTo(b) { lastIn[grp(b)] = b.id; branch = b; focus = null; sel = null; hits = []; $('#q').value = ''; $('#qn').textContent = ''; setDepth(1); render(); home(); }
+function switchTo(b) { lastIn[grp(b)] = b.id; branch = b; sel = null; hits = []; $('#q').value = ''; $('#qn').textContent = ''; setDepth(1); render(); home(); }
 
 $('#toc').addEventListener('mouseleave', e => { e.currentTarget.scrollTop = 0; });
 $('#toc').addEventListener('click', e => { const a = e.target.closest('[data-to]'); if (!a) return; e.preventDefault(); flyTo(a.dataset.to); });
@@ -994,7 +983,7 @@ $('#undo').onclick = () => { if (!undo.length) return; redo.push(JSON.stringify(
 $('#savenow').onclick = () => { if (!held) return; held = false; render(); if (db) flush(); else schedule(); const b = $('#savenow'); b.classList.add('ok'); b.disabled = false; setTimeout(() => { b.classList.remove('ok'); b.disabled = !held; }, 1200); };
 $('#addroot').onclick = $('#addroot2').onclick = () => act('addroot');
 $('#pastex').onclick = () => { clip = null; render(); };
-$('#paste').onclick = () => { if (!clip) return; const c = reid(clip); linkOriginal(); focus = null; change(() => branch.roots.push(c)); focusOn(c.id); };
+$('#paste').onclick = () => { if (!clip) return; const c = reid(clip); linkOriginal(); change(() => branch.roots.push(c)); focusOn(c.id); };
 $('#fit').onclick = $('#fit2').onclick = fit;
 // over 1400px the search box sits at the right end of the first bar, freeing the toolbar for full button names
 const wideMQ = matchMedia('(min-width:1401px)');
@@ -1009,7 +998,7 @@ $('#zv').onclick = () => { const s = $('#stage'); zoomAt(1 / view.k, s.clientWid
 $('#zout').onclick = () => { const s = $('#stage'); zoomAt(1 / 1.1, s.clientWidth / 2, s.clientHeight / 2); };
 
 $('#q').addEventListener('input', () => {
-  const q = norm($('#q').value.trim()); hits = []; focus = null;
+  const q = norm($('#q').value.trim()); hits = [];
   if (q) walk(branch.roots, n => { if (norm(n.name + ' ' + n.spouse + ' ' + n.note + ' ' + (n.place || '')).includes(q)) hits.push(n.id); });
   hitAt = 0; showHit();
 });
