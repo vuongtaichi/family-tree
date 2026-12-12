@@ -282,20 +282,46 @@ body:has(aside.open) .savebar{padding-right:68px}
 .gp-chip.up .gp-q{width:32px;height:32px;box-shadow:none;order:9}
 .gp-new{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:999px;background:var(--red);color:#fff;font-weight:700}
 .gp-chip button{font:inherit;font-weight:700;border:0;border-radius:999px;background:var(--soft);color:var(--ink);padding:5px 10px;cursor:pointer}
-.gp-log{list-style:none;margin:8px 0 0;padding:0}
-.gp-log>li{border-top:1px solid var(--line);padding:10px 0;font-size:var(--fs)}
-.gp-head{display:flex;gap:10px;align-items:center;justify-content:space-between}
-.gp-chg{margin:6px 0 0;padding-left:18px;font-size:var(--fs-s);color:var(--mute)}
-.gp-chg li{margin:2px 0}
-.gp-log .gp-chg b{color:var(--ink);font-size:var(--fs-s)}
-.gp-sum{font-size:var(--fs-s);color:var(--mute)}
-.gp-log details{margin-top:6px;font-size:var(--fs-s)}
-.gp-log summary{cursor:pointer;font-weight:700;color:var(--redink)}
-.gp-log ol{margin:4px 0 0;padding-left:18px}
-.gp-log ol>li{margin:6px 0}
-.gp-log li.gp-done{opacity:.5}
-.gp-log b{font-size:var(--fs)}
-.gp-log button{flex:none;font:inherit;font-size:var(--fs);font-weight:700;border-radius:999px;border:1.5px solid light-dark(#fca5a5,#991b1b);background:light-dark(#fef2f2,#450a0a);color:light-dark(#dc2626,#fecaca);padding:6px 12px;cursor:pointer}
+/* owner's edit history: one card per group of saves, one block per person, coloured tag per kind of change */
+.gp-box.gp-hist{width:min(560px,100%);padding:0;display:flex;flex-direction:column;overflow:hidden}
+.gp-hist>header{display:flex;gap:12px;align-items:flex-start;padding:18px 18px 12px;border-bottom:1px solid var(--line)}
+.gp-hist>header div{flex:1;min-width:0}
+.gp-hist>header p{margin:2px 0 0;font-size:var(--fs-s)}
+.gp-x{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font:inherit;font-size:var(--fs-h);font-weight:700;cursor:pointer;line-height:1}
+.gp-log{list-style:none;margin:0;padding:12px 14px 16px;overflow:auto;display:grid;gap:12px;background:var(--soft)}
+.gp-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 1px 2px #0000000d}
+.gp-card.gp-done{opacity:.55}
+.gp-head{display:flex;gap:10px;align-items:center}
+.gp-av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:light-dark(#fff1f2,#3b0d19);color:var(--redink);font-weight:700}
+.gp-who{flex:1;min-width:0;line-height:1.35}
+.gp-who b{font-weight:700}
+.gp-who small{color:var(--mute);font-size:var(--fs-s);font-weight:600}
+.gp-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:8px;color:var(--mute);font-size:var(--fs-s);font-weight:500}
+.gp-pill{padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--ink);font-weight:600}
+.gp-undo{flex:none;display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:var(--fs-s);font-weight:700;border-radius:999px;border:1px solid light-dark(#fecdd3,#7f1d1d);background:light-dark(#fff1f2,#3b0d19);color:var(--redink);padding:6px 12px;cursor:pointer;white-space:normal}
+.gp-undo:hover{background:light-dark(#ffe4e6,#4c0519)}
+.gp-state{flex:none;font-size:var(--fs-s);font-weight:700;color:var(--mute)}
+.gp-sum{margin-top:10px;font-size:var(--fs-s);color:var(--mute)}
+.gp-chg{display:grid;gap:8px}
+.gp-p{border-left:3px solid var(--line);padding:2px 0 2px 10px}
+.gp-pn{font-weight:700;color:var(--ink);margin-bottom:2px}
+.gp-r{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;color:var(--ink);font-weight:500;line-height:1.5}
+.gp-r s{color:var(--mute);text-decoration-color:color-mix(in srgb,var(--mute) 60%,transparent)}
+.gp-r ins{text-decoration:none;font-weight:700}
+.gp-r i{color:var(--mute);font-style:normal}
+.gp-r .gp-ar{color:var(--mute)}
+.gp-t{flex:none;padding:0 7px;border-radius:6px;font-weight:700;background:light-dark(#eef2ff,#1e2440);color:light-dark(#4338ca,#a5b4fc)}
+.gp-t.add{background:light-dark(#dcfce7,#0f2e1c);color:light-dark(#15803d,#86efac)}
+.gp-t.del{background:light-dark(#fee2e2,#3b1010);color:light-dark(#b91c1c,#fca5a5)}
+.gp-t.mv{background:light-dark(#fef3c7,#3b2f12);color:light-dark(#b45309,#fcd34d)}
+.gp-t.ord{background:light-dark(#f3e8ff,#2e1a40);color:light-dark(#7e22ce,#d8b4fe)}
+.gp-card details{margin-top:10px;font-size:var(--fs-s)}
+.gp-card summary{cursor:pointer;font-weight:700;color:var(--redink);list-style:none}
+.gp-card summary::-webkit-details-marker{display:none}
+.gp-card summary::before{content:'▸ '}.gp-card details[open] summary::before{content:'▾ '}
+.gp-tl{list-style:none;margin:8px 0 0;padding:0 0 0 12px;border-left:2px dashed var(--line);display:grid;gap:10px}
+.gp-tl time{display:block;font-weight:700;color:var(--mute);margin-bottom:4px}
+.gp-empty{text-align:center;color:var(--mute);padding:20px}
 </style>
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore-compat.js"></script>
@@ -380,37 +406,39 @@ body:has(aside.open) .savebar{padding-right:68px}
   const FIELDS = [['name', 'Tên'], ['g', 'Giới tính'], ['by', 'Năm sinh'], ['dy', 'Năm mất'], ['dead', 'Đã mất'], ['spouse', 'Vợ/chồng'], ['sby', 'Năm sinh vợ/chồng'], ['sdy', 'Năm mất vợ/chồng'], ['sdead', 'Vợ/chồng đã mất'], ['place', 'Nơi ở'], ['note', 'Ghi chú'], ['star', 'Đánh dấu']];
   const BOOL = {dead: 1, sdead: 1, star: 1};
   const norm = (k, v) => BOOL[k] ? !!v : k === 'g' ? (v || 'u') : String(v ?? '').replace(/\s+/g, ' ').trim();
-  const show = (k, v) => BOOL[k] ? (v ? 'có' : 'không') : k === 'g' ? ({m: 'Nam', f: 'Nữ'}[v] || 'Chưa rõ') : v === '' ? '(trống)' : `“${esc(v)}”`;
+  const show = (k, v) => BOOL[k] ? (v ? 'có' : 'không') : k === 'g' ? ({m: 'Nam', f: 'Nữ'}[v] || 'Chưa rõ') : v === '' ? '<i>trống</i>' : esc(v);
+  const tag = (kind, text) => `<span class="gp-t ${kind}">${text}</span>`, ar = '<span class="gp-ar">→</span>';
+  const was = (k, x, y) => `<s>${show(k, x)}</s>${ar}<ins>${show(k, y)}</ins>`;
   const flat = d => { const m = new Map(), w = (list, p) => (list || []).forEach(n => { m.set(n.id, {n, p}); w(n.children, n); }); w(d?.roots, null); return m; };
   const kids = n => (n.children || []).reduce((s, k) => s + 1 + kids(k), 0);
   const label = n => norm('name', n?.name) || 'Chưa đặt tên', under = p => p ? `con của ${esc(label(p))}` : 'đứng đầu';
-  // returns [[person name, [change, …]], …]; linked copies of one person merge because they share the name
+  // returns [[person name, [change html, …]], …]; linked copies of one person merge because they share the name
   function changes(a, b) {
-    if (!b) return [['', ['Xóa cả nhánh']]];
+    if (!b) return [['', [tag('del', 'Xóa cả nhánh')]]];
     const out = new Map(), add = (who, t) => { if (!out.has(who)) out.set(who, new Set()); out.get(who).add(t); };
     const A = flat(a), B = flat(b), more = n => kids(n) ? ` cùng ${kids(n)} người con cháu` : '';
-    if (!a) add('', 'Tạo nhánh mới');
-    else if (norm('name', a.name) !== norm('name', b.name)) add('', `Đổi tên nhánh: ${show('', norm('name', a.name))} → ${show('', norm('name', b.name))}`);
-    const order = (x, y, p) => { const ids = (x || []).map(k => k.id).filter(i => (y || []).some(k => k.id === i)), jds = (y || []).map(k => k.id).filter(i => ids.includes(i)); if (ids.join() !== jds.join()) add(p ? label(p) : '', p ? 'Đổi thứ tự các con' : 'Đổi thứ tự người đứng đầu'); };
+    if (!a) add('', tag('add', 'Tạo nhánh mới'));
+    else if (norm('name', a.name) !== norm('name', b.name)) add('', `${tag('', 'Tên nhánh')}${was('', norm('name', a.name), norm('name', b.name))}`);
+    const order = (x, y, p) => { const ids = (x || []).map(k => k.id).filter(i => (y || []).some(k => k.id === i)), jds = (y || []).map(k => k.id).filter(i => ids.includes(i)); if (ids.join() !== jds.join()) add(p ? label(p) : '', `${tag('ord', 'Thứ tự')}${p ? 'đổi thứ tự các con' : 'đổi thứ tự người đứng đầu'}`); };
     if (a) order(a.roots, b.roots, null);
     for (const [id, {n, p}] of B) {
       const o = A.get(id);
-      if (!o) { if (!p || A.has(p.id)) add(label(n), `Thêm mới (${under(p)})${more(n)}`); continue; }
-      if (o.p?.id !== p?.id) add(label(n), `Chuyển sang ${under(p)}`);
-      for (const [k, l] of FIELDS) { const x = norm(k, o.n[k]), y = norm(k, n[k]); if (x !== y) add(label(n), `${l}: ${show(k, x)} → ${show(k, y)}`); }
+      if (!o) { if (!p || A.has(p.id)) add(label(n), `${tag('add', 'Thêm mới')}${under(p)}${more(n)}`); continue; }
+      if (o.p?.id !== p?.id) add(label(n), `${tag('mv', 'Chuyển')}sang ${under(p)}`);
+      for (const [k, l] of FIELDS) { const x = norm(k, o.n[k]), y = norm(k, n[k]); if (x !== y) add(label(n), `${tag('', l)}${was(k, x, y)}`); }
       order(o.n.children, n.children, n);
     }
-    for (const [id, {n, p}] of A) if (!B.has(id) && (!p || B.has(p.id))) add(label(n), `Xóa (${under(p)})${more(n)}`);
-    return out.size ? [...out].map(([w, s]) => [w, [...s]]) : [['', ['Không thấy thay đổi nào']]];
+    for (const [id, {n, p}] of A) if (!B.has(id) && (!p || B.has(p.id))) add(label(n), `${tag('del', 'Xóa')}${under(p)}${more(n)}`);
+    return out.size ? [...out].map(([w, s]) => [w, [...s]]) : [['', ['<i>Không thấy thay đổi nào</i>']]];
   }
-    // CHANGES-END
+  // CHANGES-END
   const after = e => e.deleted ? null : e.data;
-  const list = c => '<ul class="gp-chg">' + c.map(([w, t]) => `<li>${w ? `<b>${esc(w)}</b>: ` : ''}${t.join('; ')}</li>`).join('') + '</ul>';
-  const when = t => new Date(t).toLocaleString('vi-VN');
+  const list = c => '<div class="gp-chg">' + c.map(([w, t]) => `<div class="gp-p">${w ? `<div class="gp-pn">${esc(w)}</div>` : ''}${t.map(x => `<div class="gp-r">${x}</div>`).join('')}</div>`).join('') + '</div>';
+  const day = t => new Date(t).toLocaleDateString('vi-VN'), hm = t => new Date(t).toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'});
 
   async function history() {
     const m = document.createElement('div'); m.className = 'gp-modal';
-    m.innerHTML = '<div class="gp-box" role="dialog" aria-modal="true" aria-label="Lịch sử chỉnh sửa"><h2>Lịch sử chỉnh sửa</h2><p>Sửa đổi của người thân, mới nhất trước. Các lần lưu liền nhau của một người trên một nhánh được gộp thành một nhóm. Hoàn tác sẽ đưa nhánh về bản ngay trước nhóm đó (các thay đổi sau đó của nhánh này cũng mất).</p><ul class="gp-log"><li>Đang tải…</li></ul><div class="gp-row"><button class="gp-close" type="button">Đóng</button></div></div>';
+    m.innerHTML = '<div class="gp-box gp-hist" role="dialog" aria-modal="true" aria-label="Lịch sử chỉnh sửa"><header><div><h2>Lịch sử chỉnh sửa</h2><p>Sửa đổi của người thân, mới nhất trước. Hoàn tác đưa nhánh về bản trước nhóm đó, bỏ cả các sửa sau.</p></div><button class="gp-x gp-close" type="button" aria-label="Đóng">×</button></header><ul class="gp-log"><li class="gp-empty">Đang tải…</li></ul></div>';
     document.body.append(m);
     try { localStorage.setItem(SEEN, Date.now()); } catch (e) {} recount();
     m.querySelector('.gp-close').onclick = () => m.remove();
@@ -434,11 +462,11 @@ body:has(aside.open) .savebar{padding-right:68px}
       else { last[e.tab] = {by: e.by, tab: e.tab, items: [e]}; if (e.by) groups.push(last[e.tab]); }
     }
     const ul = m.querySelector('.gp-log');
-    if (!groups.length) { ul.innerHTML = '<li>Chưa có sửa đổi nào của người thân.</li>'; return; }
+    if (!groups.length) { ul.innerHTML = '<li class="gp-empty">Chưa có sửa đổi nào của người thân.</li>'; return; }
     ul.innerHTML = groups.map((g, i) => {
       const top = g.items[0], old = g.items[g.items.length - 1], done = g.items.every(x => x.reverted), n = g.items.length;
-      const span = n > 1 ? `${new Date(old.t).toLocaleTimeString('vi-VN')} – ${when(top.t)}` : when(top.t);
-      return `<li class="${done ? 'gp-done' : ''}"><div class="gp-head"><span><b>${esc(top.by.name)}</b> (${esc(top.by.rel)})<br>${esc(top.name || old.name || top.tab)} · ${span}${n > 1 ? ` · ${n} lần lưu` : ''}</span>${done ? 'Đã hoàn tác' : `<button data-g="${i}">Hoàn tác</button>`}</div><div class="gp-sum" data-sum="${i}">Đang so sánh…</div>${n > 1 ? `<details data-det="${i}"><summary>Xem từng lần lưu (${n})</summary><ol></ol></details>` : ''}</li>`;
+      const time = n > 1 && hm(old.t) !== hm(top.t) ? `${hm(old.t)}–${hm(top.t)}` : hm(top.t);
+      return `<li class="gp-card${done ? ' gp-done' : ''}"><div class="gp-head"><span class="gp-av" aria-hidden="true">${esc((top.by.name || '?').trim()[0]?.toUpperCase() || '?')}</span><div class="gp-who"><b>${esc(top.by.name)}</b> <small>${esc(top.by.rel)}</small></div>${done ? '<span class="gp-state">Đã hoàn tác</span>' : `<button class="gp-undo" data-g="${i}">↶ Hoàn tác</button>`}</div><div class="gp-meta"><span class="gp-pill">${esc(top.name || old.name || top.tab)}</span><span>${time} · ${day(top.t)}</span>${n > 1 ? `<span class="gp-pill">${n} lần lưu</span>` : ''}</div><div class="gp-sum" data-sum="${i}">Đang so sánh…</div>${n > 1 ? `<details data-det="${i}"><summary>Xem từng lần lưu (${n})</summary><ol class="gp-tl"></ol></details>` : ''}</li>`;
     }).join('');
     groups.forEach(async (g, i) => {
       const old = g.items[g.items.length - 1], p = await prevOf(old);
@@ -447,20 +475,20 @@ body:has(aside.open) .savebar{padding-right:68px}
       det?.addEventListener('toggle', async () => {
         if (!det.open || det.dataset.done) return; det.dataset.done = 1;
         const rows = [];
-        for (const e of g.items) { const q = e === old ? p : await prevOf(e); rows.push(`<li>${when(e.t)}${q === undefined ? '' : list(changes(q && after(q), after(e)))}</li>`); }
+        for (const e of g.items) { const q = e === old ? p : await prevOf(e); rows.push(`<li><time>${new Date(e.t).toLocaleTimeString('vi-VN')}</time>${q === undefined ? '' : list(changes(q && after(q), after(e)))}</li>`); }
         det.querySelector('ol').innerHTML = rows.join('');
       });
     });
     ul.onclick = async e => {
-      const g = groups[e.target.dataset?.g]; if (!g) return;
+      const btn = e.target.closest('[data-g]'), g = groups[btn?.dataset.g]; if (!g) return;
       const r = g.items[g.items.length - 1];
       if (!confirm(`Đưa nhánh "${r.name || r.tab}" về bản trước ${g.items.length > 1 ? g.items.length + ' lần sửa' : 'lần sửa'} của ${r.by.name}?`)) return;
-      e.target.disabled = true;
+      btn.disabled = true;
       const prevs = (await fs.collection('history').where('tab', '==', r.tab).get()).docs.map(d => d.data()).filter(x => x.t < r.t && !x.deleted).sort((a, b) => b.t - a.t);
       const prev = prevs[0];
       if (prev) await api.doc('branches/' + r.tab).set(prev.data, {restoreOf: r.id}); else await api.doc('branches/' + r.tab).delete({restoreOf: r.id});
       for (const x of g.items) await fs.collection('history').doc(x.id).update({reverted: true});
-      e.target.closest('li').className = 'gp-done'; e.target.replaceWith('Đã hoàn tác');
+      btn.closest('li').classList.add('gp-done'); btn.outerHTML = '<span class="gp-state">Đã hoàn tác</span>';
     };
   }
 
