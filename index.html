@@ -777,14 +777,22 @@ function apply(anim) {
   const l = $('#layer'); l.classList.toggle('anim', !!anim);
   l.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`; $('#zv').textContent = Math.round(view.k * 100) + '%'; mini(); tocSpy();
 }
-// the outline marks the person whose box is nearest the middle of the screen
+let tocPin = null;  // the outline entry just clicked stays marked until the tree is moved by hand
+// the outline marks the topmost box on screen (reading order), or the nearest one when none of its boxes is in view
 function tocSpy() {
   const t = $('#toc'), st = $('#stage'); if (!t.firstChild || !t.offsetParent) return;
   // marks shrink so the whole outline fits without scrolling (it scrolls only while open)
   const n = t.children.length + t.querySelectorAll('.l1').length - 1, room = st.clientHeight - 196 - 26;  // a gap before each Đời 1 mark counts as a row
   t.style.setProperty('--row', Math.max(4, Math.min(12, room / n)) + 'px');
   const cx = st.clientWidth / 2, cy = st.clientHeight / 2; let best = null, bd = Infinity;
-  for (const a of t.children) { const p = pos[a.dataset.to]; if (!p) continue; const d = Math.hypot(view.x + (p.x + CW / 2) * view.k - cx, view.y + (p.y + (hgt[a.dataset.to] || 56) / 2) * view.k - cy); if (d < bd) { bd = d; best = a; } }
+  const W = st.clientWidth, H = st.clientHeight; let top = null, ty = Infinity;
+  for (const a of t.children) {
+    const p = pos[a.dataset.to]; if (!p) continue;
+    const x0 = view.x + p.x * view.k, y0 = view.y + p.y * view.k, x1 = x0 + CW * view.k, y1 = y0 + (hgt[a.dataset.to] || 56) * view.k;
+    if (x1 > 0 && x0 < W && y1 > 0 && y0 < H && y0 < ty) { ty = y0; top = a; }
+    const d = Math.hypot((x0 + x1) / 2 - cx, (y0 + y1) / 2 - cy); if (d < bd) { bd = d; best = a; }
+  }
+  best = (tocPin && [...t.children].find(a => a.dataset.to === tocPin)) || top || best;
   for (const a of t.children) a.classList.toggle('on', a === best);
 }
 function mini() {
@@ -815,10 +823,10 @@ function fit() {
   view.k = Math.min(1, w / bw, h / bh); view.x = 20 + i - bounds.x0 * view.k + Math.max(0, (w - bw * view.k) / 2); view.y = 20 - bounds.y0 * view.k + Math.max(0, (h - bh * view.k) / 2); apply(true);
 }
 // fit the width, start at the top; scrolling then runs down the tree like a page
-// room the outline rail takes at the left (0 when it is hidden)
-const inset = () => { const t = $('#toc'); return t.offsetParent && t.firstChild ? t.offsetWidth + 24 : 0; };
+// room the left column (outline above, mini-map below) takes, so the opening view and Xem toàn bộ put no box under them; 0 on phones
+const inset = () => { const r = [$('#toc'), $('#mini')].filter(e => e.offsetParent && !e.hidden && (e.id !== 'toc' || e.firstChild)).map(e => e.offsetLeft + e.offsetWidth); return r.length ? Math.max(...r) + 8 : 0; };
 function home() { const st = $('#stage'), i = inset(), w = st.clientWidth - i; view.k = Math.max(kmin(), Math.min(1, (w - 48) / (bounds.x1 - bounds.x0))); view.x = i + Math.max(16, (w - (bounds.x1 - bounds.x0) * view.k) / 2); view.y = 20 - bounds.y0 * view.k; apply(true); }
-function flyTo(id) { focusOn(id); const el = $(`.card[data-id="${id}"]`); if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }
+function flyTo(id) { tocPin = id; focusOn(id); const el = $(`.card[data-id="${id}"]`); if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }
 function focusOn(id) {
   const p = pos[id], st = $('#stage'); if (!p) return;
   view.k = Math.max(view.k, .8); view.x = st.clientWidth / 2 - (p.x + CW / 2) * view.k; view.y = st.clientHeight / 2 - (p.y + (hgt[id] || 56) / 2) * view.k; apply(true);
@@ -1019,6 +1027,7 @@ const stage = $('#stage');
 let cd = null;  // card being dragged
 stage.addEventListener('pointerdown', e => {
   if (e.target.closest('button,#toc')) return;
+  tocPin = null;
   const card = e.target.closest('.card');
   if (card && e.button === 0) {
     e.preventDefault();  // no text selection while dragging
@@ -1085,7 +1094,7 @@ function dragDrop() {
 window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
 stage.addEventListener('wheel', e => {
   if (e.target.closest('#toc')) return;  // the outline scrolls its own list
-  e.preventDefault(); const r = stage.getBoundingClientRect();
+  e.preventDefault(); tocPin = null; const r = stage.getBoundingClientRect();
   if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY / 200), e.clientX - r.left, e.clientY - r.top);
   else { view.x -= e.shiftKey ? e.deltaY : e.deltaX; view.y -= e.shiftKey ? 0 : e.deltaY; apply(); }
 }, {passive: false});
