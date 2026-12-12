@@ -288,7 +288,8 @@ body:has(aside.open) .savebar{padding-right:68px}
 .gp-hist>header div{flex:1;min-width:0}
 .gp-hist>header p{margin:2px 0 0;font-size:var(--fs-s)}
 .gp-x{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font:inherit;font-size:var(--fs-h);font-weight:700;cursor:pointer;line-height:1}
-.gp-log{list-style:none;margin:0;padding:12px 14px 16px;overflow:auto;display:grid;gap:12px;background:var(--soft)}
+.gp-main{position:relative;flex:1;min-height:0;display:flex;background:var(--soft)}
+.gp-log{flex:1;list-style:none;margin:0;padding:12px 14px 16px;overflow:auto;display:grid;align-content:start;gap:12px}
 .gp-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 1px 2px #0000000d}
 .gp-card.gp-done{opacity:.55}
 .gp-head{display:flex;gap:10px;align-items:center}
@@ -333,7 +334,7 @@ body:has(aside.open) .savebar{padding-right:68px}
   const KEY = 'gia-pha-who';
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   let who = null; try { who = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-  const setWho = w => { who = w; try { w ? localStorage.setItem(KEY, JSON.stringify(w)) : localStorage.removeItem(KEY); } catch (e) {} chip(); };
+  const setWho = w => { who = w; try { w ? localStorage.setItem(KEY, JSON.stringify(w)) : localStorage.removeItem(KEY); } catch (e) {} chip(); watchNew(); };
   const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
   // ---- one-time "Bạn là:" question, shown before the first save
@@ -397,8 +398,24 @@ body:has(aside.open) .savebar{padding-right:68px}
   let fs = null, newCount = 0, logRows = [];
   const SEEN = 'gia-pha-log-seen', seenAt = () => { try { return +localStorage.getItem(SEEN) || 0; } catch (e) { return 0; } };
   const recount = () => { const n = logRows.filter(r => r.by && r.t > seenAt()).length; if (n !== newCount) { newCount = n; chip(); } };
-  // live: the last 200 saves; the owner's chip shows how many are relatives' edits not yet looked at
-  function watchNew() { fs.collection('history').orderBy('t', 'desc').limit(200).onSnapshot(s => { logRows = s.docs.map(d => d.data()); recount(); }, () => {}); }
+  // saves without their tab copy (t, tab, by, name, deleted, reverted), newest first, older than `before`: a few KB instead of ~150 KB each
+  const REST = `https://firestore.googleapis.com/v1/projects/${CONFIG.projectId}/databases/(default)/documents`;
+  const val = v => 'mapValue' in v ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, val(x)])) : 'integerValue' in v ? +v.integerValue : v.stringValue ?? v.booleanValue ?? v.doubleValue ?? null;
+  async function meta(before, n) {
+    const q = {select: {fields: ['t', 'tab', 'by', 'name', 'deleted', 'reverted'].map(f => ({fieldPath: f}))}, from: [{collectionId: 'history'}], orderBy: [{field: {fieldPath: 't'}, direction: 'DESCENDING'}], limit: n};
+    if (before) q.where = {fieldFilter: {field: {fieldPath: 't'}, op: 'LESS_THAN', value: {integerValue: String(before)}}};
+    const r = await fetch(`${REST}:runQuery?key=${CONFIG.apiKey}`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({structuredQuery: q})});
+    if (!r.ok) throw new Error('history ' + r.status);
+    return (await r.json()).filter(x => x.document).map(x => ({id: x.document.name.split('/').pop(), ...val({mapValue: x.document})}));
+  }
+  const full = async e => { if (e && !('data' in e)) e.data = (await fs.collection('history').doc(e.id).get()).data()?.data ?? null; return e; };
+  // the owner's chip shows how many saves are relatives' edits not yet looked at; checked now and every 2 minutes while the page is in view
+  let watching = false;
+  function watchNew() {
+    if (who?.role !== 'owner' || watching || !fs) return; watching = true;
+    const look = () => { if (!document.hidden && who?.role === 'owner') meta(0, 300).then(r => { logRows = r; recount(); }, () => {}); };
+    look(); setInterval(look, 120e3); document.addEventListener('visibilitychange', look);
+  }
   // ---- owner: list relatives' edits; undo one = put that tab back to the version saved just before it
   // ---- what changed between two saved versions of a tab (a = before, b = after; null = tab missing)
   // CHANGES-START
@@ -437,27 +454,23 @@ body:has(aside.open) .savebar{padding-right:68px}
 
   async function history() {
     const m = document.createElement('div'); m.className = 'gp-modal';
-    m.innerHTML = '<div class="gp-box gp-hist" role="dialog" aria-modal="true" aria-label="Lịch sử chỉnh sửa"><header><div><h2>Lịch sử chỉnh sửa</h2><p>Sửa đổi của người thân, mới nhất trước. Hoàn tác đưa nhánh về bản trước nhóm đó, bỏ cả các sửa sau.</p></div><button class="gp-x gp-close" type="button" aria-label="Đóng">×</button></header><ul class="gp-log"><li class="gp-empty">Đang tải…</li></ul></div>';
+    m.innerHTML = '<div class="gp-box gp-hist" role="dialog" aria-modal="true" aria-label="Lịch sử chỉnh sửa"><header><div><h2>Lịch sử chỉnh sửa</h2><p>Sửa đổi của người thân, mới nhất trước. Hoàn tác đưa nhánh về bản trước nhóm đó, bỏ cả các sửa sau.</p></div><button class="gp-x gp-close" type="button" aria-label="Đóng">×</button></header><div class="gp-main"><ul class="gp-log"><li class="gp-empty">Đang tải…</li></ul></div></div>';
     document.body.append(m);
     try { localStorage.setItem(SEEN, Date.now()); } catch (e) {} recount();
     m.querySelector('.gp-close').onclick = () => m.remove();
     m.addEventListener('click', e => { if (e.target === m) m.remove(); });
-    const all = (await fs.collection('history').orderBy('t', 'desc').limit(200).get()).docs.map(d => ({id: d.id, ...d.data()}));
-    // a relative's group can run past the oldest loaded save: load older pages until no relative's save is within 30 min of the edge
-    for (let k = 0; k < 10 && all.length; k++) {
-      const edge = all[all.length - 1].t; if (!all.some(e => e.by && e.t - edge < 30 * 60e3)) break;
-      const more = (await fs.collection('history').where('t', '<', edge).orderBy('t', 'desc').limit(50).get()).docs.map(d => ({id: d.id, ...d.data()}));
-      all.push(...more); if (more.length < 50) break;
-    }
-    // the save just before entry e on the same tab: in the loaded list, else a few older pages
-    const prevOf = async e => {
-      const i = all.findIndex(x => x.tab === e.tab && x.t < e.t); if (i >= 0) return all[i];
-      let t = all.length ? all[all.length - 1].t : e.t;
-      for (let k = 0; k < 5; k++) {
-        const s = (await fs.collection('history').where('t', '<', t).orderBy('t', 'desc').limit(20).get()).docs.map(d => d.data());
-        const f = s.find(x => x.tab === e.tab); if (f) return f; if (s.length < 20) return null; t = s[s.length - 1].t;
+    let all;
+    try { all = await meta(0, 300); } catch (e) { m.querySelector('.gp-log').innerHTML = '<li class="gp-empty">Không tải được lịch sử. Thử lại sau.</li>'; return; }
+    // older pages: while a relative's group may run past the oldest loaded save, or to find the save before a given one
+    let end = all.length < 300;
+    const older = async () => { if (end || !all.length) return false; const more = await meta(all[all.length - 1].t, 300); all.push(...more); end = more.length < 300; return more.length > 0; };
+    for (let k = 0; k < 10 && all.some(e => e.by && e.t - all[all.length - 1].t < 30 * 60e3) && await older(); k++);
+    // the save just before entry e on the same tab (keep: skip tab deletions), with its tab copy; null = none, undefined = not found
+    const prevOf = async (e, keep) => {
+      for (let k = 0; k < 10; k++) {
+        const f = all.find(x => x.tab === e.tab && x.t < e.t && !(keep && x.deleted)); if (f) return full(f);
+        if (!(await older())) return end ? null : undefined;
       }
-      return undefined;  // not found within 100 older saves
     };
     // groups: a relative's saves on one tab with no other save of that tab in between and under 30 minutes apart
     const groups = [], last = {};
@@ -474,7 +487,7 @@ body:has(aside.open) .savebar{padding-right:68px}
       return `<li class="gp-card shut${done ? ' gp-done' : ''}"><div class="gp-head"><button class="gp-fold" aria-expanded="false" aria-label="Thu gọn / mở rộng">▾</button><span class="gp-av" aria-hidden="true">${esc((top.by.name || '?').trim()[0]?.toUpperCase() || '?')}</span><div class="gp-who"><b>${esc(top.by.name)}</b> <small>${esc(top.by.rel)}</small></div>${done ? '<span class="gp-state">Đã hoàn tác</span>' : `<button class="gp-undo" data-g="${i}">↶ Hoàn tác</button>`}</div><div class="gp-meta"><span class="gp-pill">${esc(top.name || old.name || top.tab)}</span><span>${time} · ${day(top.t)}</span>${n > 1 ? `<span class="gp-pill">${n} lần lưu</span>` : ''}<span class="gp-pill" data-cnt="${i}" hidden></span></div><div class="gp-body"><div class="gp-sum" data-sum="${i}">Đang so sánh…</div></div></li>`;
     }).join('');
     groups.forEach(async (g, i) => {
-      const old = g.items[g.items.length - 1], p = await prevOf(old);
+      const old = g.items[g.items.length - 1], p = await prevOf(old); await full(g.items[0]);
       const c = p === undefined ? null : changes(p && after(p), after(g.items[0])), cnt = c && c.filter(([w]) => w).length;
       if (c && !cnt && c[0][1][0].includes('Không thấy')) return ul.querySelector(`[data-sum="${i}"]`).closest('li').remove();  // only link bookkeeping changed: nothing to show
       ul.querySelector(`[data-sum="${i}"]`).innerHTML = c ? list(c) : 'Không tìm được bản trước để so sánh.';
@@ -486,8 +499,8 @@ body:has(aside.open) .savebar{padding-right:68px}
       const r = g.items[g.items.length - 1];
       if (!confirm(`Đưa nhánh "${r.name || r.tab}" về bản trước ${g.items.length > 1 ? g.items.length + ' lần sửa' : 'lần sửa'} của ${r.by.name}?`)) return;
       btn.disabled = true;
-      const prevs = (await fs.collection('history').where('tab', '==', r.tab).get()).docs.map(d => d.data()).filter(x => x.t < r.t && !x.deleted).sort((a, b) => b.t - a.t);
-      const prev = prevs[0];
+      const prev = await prevOf(r, true);
+      if (prev === undefined) { btn.disabled = false; return alert('Không tìm được bản trước để hoàn tác.'); }
       if (prev) await api.doc('branches/' + r.tab).set(prev.data, {restoreOf: r.id}); else await api.doc('branches/' + r.tab).delete({restoreOf: r.id});
       for (const x of g.items) await fs.collection('history').doc(x.id).update({reverted: true});
       btn.closest('li').classList.add('gp-done'); btn.outerHTML = '<span class="gp-state">Đã hoàn tác</span>';
