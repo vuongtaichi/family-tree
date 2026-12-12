@@ -868,10 +868,13 @@ function dragDrop() {
   if (!cd.t) return render();
   if (cd.t.tab) return moveToTab(cd.id, cd.t.tab);
   const src = find(cd.id), tgt = find(cd.t.id), zone = cd.t.zone;
+  const op = src.parent, np = zone === 'in' ? tgt.n : tgt.parent, newParent = op !== np && !(op?.lid && op.lid === np?.lid);
   change(() => {
+    if (newParent && op) unshareKid(src);  // to other parents: leave every copy of the old parents ...
     src.list.splice(src.list.indexOf(src.n), 1);
     if (zone === 'in') { tgt.n.children.push(src.n); folded.delete(tgt.n.id); }
     else tgt.list.splice(tgt.list.indexOf(tgt.n) + (zone === 'after' ? 1 : 0), 0, src.n);
+    if (newParent && np) shareKid(src.n);  // ... and join every copy of the new ones
   });
 }
 window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
