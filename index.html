@@ -272,6 +272,7 @@ nav button[aria-pressed=true],nav .grp button[aria-pressed=true],nav button[aria
 .gp-row .gp-go{background:var(--red);border-color:var(--red);color:#fff}
 .gp-chip{position:fixed;right:12px;bottom:12px;z-index:40;display:flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;box-shadow:0 4px 16px #0002;font-size:var(--fs)}
 .gp-chip[hidden]{display:none}
+body:has(aside.open) .gp-chip{display:none}  /* the edit popup's sticky Lưu bar sits where the chip is */
 .gp-new{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:999px;background:var(--red);color:#fff;font-weight:700}
 .gp-chip button{font:inherit;font-weight:700;border:0;border-radius:999px;background:var(--soft);color:var(--ink);padding:5px 10px;cursor:pointer}
 .gp-log{list-style:none;margin:8px 0 0;padding:0}
