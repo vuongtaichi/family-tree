@@ -458,6 +458,23 @@ function linkKids(a, b) {
   }
   return up;
 }
+// the other boxes of the same person or couple (same link id)
+function copiesOf(n) { const r = []; if (n?.lid) for (const b of DATA.branches) walk(b.roots, m => { if (m !== n && m.lid === n.lid) r.push(m); }); return r; }
+// a named child is the child of every copy of its parents: put a linked copy (with its own children) under copies that lack it
+function shareKid(n) {
+  const p = find(n.id)?.parent, c = s => (s || '').replace(/\(.*?\)/g, '').replace(/mất/gi, '').trim().toLowerCase();
+  if (!p || !c(n.name)) return false;
+  let up = false;
+  for (const m of copiesOf(p)) {
+    if (m.children.some(k => (n.lid && k.lid === n.lid) || c(k.name) === c(n.name))) continue;
+    if (!n.lid) n.lid = n.id;
+    m.children.push(reid(n)); up = true;
+  }
+  return up;
+}
+// removing a child from a couple removes it under every copy of that couple
+function unshareKid(f) { let k = 0; if (f.parent && f.n.lid) for (const m of copiesOf(f.parent)) { const i = m.children.findIndex(x => x.lid === f.n.lid); if (i >= 0) { m.children.splice(i, 1); k++; } } return k; }
+const kidCopies = f => f.parent && f.n.lid ? copiesOf(f.parent).filter(m => m.children.some(x => x.lid === f.n.lid)).length : 0;
 // after a box's names are typed: link it to matching boxes now and fill its empty details (and its linked children's) from them
 function fillBlanks(n) {
   let src = null; for (const b of DATA.branches) walk(b.roots, m => { if (!src && m !== n && n.lid && m.lid === n.lid) src = m; });
@@ -469,7 +486,8 @@ function fillBlanks(n) {
 }
 function linkNow(n) {
   const before = JSON.stringify(DATA);
-  if (!autoLink()) return;
+  const linked = autoLink(), shared = shareKid(n);
+  if (!linked && !shared) return;
   walk([n], fillBlanks);
   undo.push(before); redo.length = 0; save(); render();
   // the open popup is not redrawn while a field has focus: show the filled-in values now
@@ -661,7 +679,7 @@ function moveToTab(id, bid) {
 }
 function addConfirm(el, f, desc) {
   // above the sticky Lưu bar (after it, the question was hidden), then brought into view
-  (el.querySelector('.savebar') || el).insertAdjacentHTML(el.querySelector('.savebar') ? 'beforebegin' : 'beforeend', `<div class="confirm">Xóa <b>${esc(f.n.name || 'ô này')}</b>${desc ? ` và ${desc} người con cháu` : ''}? Có thể hoàn tác.
+  (el.querySelector('.savebar') || el).insertAdjacentHTML(el.querySelector('.savebar') ? 'beforebegin' : 'beforeend', `<div class="confirm">Xóa <b>${esc(f.n.name || 'ô này')}</b>${desc ? ` và ${desc} người con cháu` : ''}${kidCopies(f) ? `, cả ở ${kidCopies(f)} chỗ khác` : ''}? Có thể hoàn tác.
     <div class="row"><button class="btn primary" data-act="delyes">Xóa</button><button class="btn" data-act="delno">Hủy</button></div></div>`);
   el.querySelector('.confirm').scrollIntoView({block: 'nearest'});
 }
@@ -692,7 +710,7 @@ function act(a) {
   const i = f.list.indexOf(f.n);
   if (a === 'focus') { openTree(f.n.id); return; }
   if (a === 'copy') { clip = JSON.parse(JSON.stringify(f.n)); sel = null; return render(); }
-  if (a === 'pastechild' && clip) { const c = reid(clip); linkOriginal(); change(() => { f.n.children.push(c); folded.delete(f.n.id); sel = c.id; }); return focusOn(c.id); }
+  if (a === 'pastechild' && clip) { const c = reid(clip); linkOriginal(); change(() => { f.n.children.push(c); shareKid(c); folded.delete(f.n.id); sel = c.id; }); return focusOn(c.id); }
   if (a === 'swap' && f.n.spouse) change(() => {
     const n = f.n, g = n.g === 'u' ? 'u' : (guessG(n.spouse) || ({m: 'f', f: 'm'})[gOf(n)] || 'u');
     [n.name, n.spouse] = [n.spouse, n.name]; [n.dead, n.sdead] = [n.sdead, n.dead]; [n.by, n.sby] = [n.sby, n.by]; [n.dy, n.sdy] = [n.sdy, n.dy];
@@ -705,7 +723,7 @@ function act(a) {
   if (a === 'down' && i < f.list.length - 1) change(() => f.list.splice(i + 1, 0, f.list.splice(i, 1)[0]));
   if (a === 'del') { confirmDel = true; panel(); }
   if (a === 'delno') { confirmDel = false; panel(); }
-  if (a === 'delyes') { confirmDel = false; change(() => { f.list.splice(i, 1); sel = f.parent ? f.parent.id : null; }); }
+  if (a === 'delyes') { confirmDel = false; change(() => { unshareKid(f); f.list.splice(i, 1); sel = f.parent ? f.parent.id : null; }); }
 }
 function openTree(id) { focus = id; setDepth(0); render(); home(); }
 const GROUPS = [['noi', 'Nội'], ['ngoai', 'Ngoại'], ['nuoi', 'Nuôi']], lastIn = {};
