@@ -866,7 +866,7 @@ function panel() {
     <button class="btn add" data-act="child"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Thêm con</button><button class="btn add" data-act="sib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>${f.parent ? 'Thêm anh chị em' : 'Thêm tổ tiên'}</button>
     <button class="btn mv" data-act="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Lên trên</button><button class="btn mv" data-act="down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>Xuống dưới</button>
     <button class="btn cp" data-act="copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Sao chép nhánh</button>${clip ? `<button class="btn cp" data-act="pastechild"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V2h6v2M12 9v7M9 13l3 3 3-3"/></svg>Dán làm con</button>` : ''}${f.n.spouse ? `<button class="btn mv" data-act="swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M21 16l-4 4-4-4"/></svg>Đổi chỗ vợ / chồng</button>` : ''}
-    ${f.n.children.length && focus !== f.n.id ? '<button class="btn view" data-act="focus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Xem riêng nhánh này</button>' : ''}<button class="btn del" data-act="del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>Xóa</button></div></section>
+    <button class="btn del" data-act="del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>Xóa</button></div></section>
     <div class="row savebar">${added === f.n.id ? `<button class="btn add more" data-act="sib"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Thêm người nữa</button>` : ''}<button class="btn primary" data-act="done">Lưu</button></div>`;
   if (confirmDel) addConfirm(el, f, desc);
   if (fresh) el.focus({preventScroll: true});
@@ -923,7 +923,6 @@ function act(a) {
   }
   if (!f) return;
   const i = f.list.indexOf(f.n);
-  if (a === 'focus') { openTree(f.n.id); return; }
   if (a === 'copy') { clip = JSON.parse(JSON.stringify(f.n)); sel = null; return render(); }
   if (a === 'pastechild' && clip) { const c = reid(clip); linkOriginal(); change(() => { f.n.children.push(c); shareKid(c); folded.delete(f.n.id); sel = c.id; }); return focusOn(c.id); }
   if (a === 'swap' && f.n.spouse) change(() => {
@@ -940,7 +939,6 @@ function act(a) {
   if (a === 'delno') { confirmDel = false; panel(); }
   if (a === 'delyes') { confirmDel = false; change(() => { unshareKid(f); f.list.splice(i, 1); sel = f.parent ? f.parent.id : null; }); }
 }
-function openTree(id) { focus = id; setDepth(0); render(); home(); }
 const GROUPS = [['noi', 'Nội'], ['ngoai', 'Ngoại'], ['nuoi', 'Nuôi']], lastIn = {};
 const grp = b => GROUPS.some(g => g[0] === b.group) ? b.group : (b.id === 'noi' ? 'noi' : 'ngoai');
 function switchTo(b) { lastIn[grp(b)] = b.id; branch = b; focus = null; sel = null; hits = []; $('#q').value = ''; $('#qn').textContent = ''; setDepth(1); render(); home(); }
@@ -957,7 +955,6 @@ document.addEventListener('click', e => {
   if (t.dataset.g) { const bs = DATA.branches.filter(b => grp(b) === t.dataset.g); const b = bs.find(x => x.id === lastIn[t.dataset.g]) || bs[0];
     if (b) return switchTo(b); const nb = {id: newId(), name: 'Nhánh mới', group: t.dataset.g, roots: []}; change(() => DATA.branches.push(nb)); return switchTo(nb); }
   if (t.dataset.b) { history.replaceState(null, '', '#' + t.dataset.b); return switchTo(DATA.branches.find(b => b.id === t.dataset.b)); }
-  if (depth === 1 && !focus && find(t.dataset.id)?.d === 0 && find(t.dataset.id).n.children.length) return openTree(t.dataset.id);
   sel = t.dataset.id; confirmDel = false; render();
 });
 document.addEventListener('keydown', e => {
