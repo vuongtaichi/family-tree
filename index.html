@@ -155,6 +155,27 @@ aside .field select{width:auto}
 #crumb small{display:block;font-size:var(--fs-s);color:var(--mute);line-height:1.2}
 #crumb b{display:block;font-size:var(--fs);line-height:1.3;overflow-wrap:break-word}
 .chip{flex:none;font-size:var(--fs-s);font-weight:700;padding:5px 12px;border-radius:999px;background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--redink);white-space:nowrap}
+/* wide screens: outline of Đời 1 people and their children at the right edge; marks in generation colours, names on hover, click flies to the box */
+#toc{display:none}
+@container bars (width > 64em){
+#toc{display:flex;flex-direction:column;align-items:flex-end;gap:3px;position:absolute;right:14px;top:50%;transform:translateY(-50%);max-height:min(72%,600px);overflow:auto;padding:10px 8px;border-radius:16px;z-index:5;scrollbar-width:none;transition:background .15s,box-shadow .15s}
+#toc:empty{display:none}
+#toc a{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-height:9px;padding:0 6px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:var(--fs-s);font-weight:600}
+#toc i{flex:none;width:12px;height:3px;border-radius:3px;background:color-mix(in srgb,var(--c) 40%,transparent);transition:width .15s,background .15s}
+#toc a.l1{margin-top:9px}#toc a.l1:first-child{margin-top:0}
+#toc a.l1 i{width:22px;background:var(--c)}
+#toc a.on i{width:32px;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}
+#toc span{display:none;max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toc a.l1 span{font-weight:700}
+#toc a.l2 span{color:var(--mute)}
+#toc a.on span{color:var(--ink);font-weight:700}
+#toc:hover,#toc:focus-within{background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(8px);box-shadow:0 14px 40px #0f172a29,0 0 0 1px var(--line)}
+#toc:hover span,#toc:focus-within span{display:block}
+#toc:hover a,#toc:focus-within a{min-height:30px}
+#toc a:hover,#toc a:focus-visible{background:var(--soft);outline:none}
+}
+.card.flash{animation:flash 1.4s ease-out}
+@keyframes flash{0%,40%{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 55%,transparent),0 8px 24px #0f172a29}100%{box-shadow:0 1px 3px #0000000d}}
 #mini{position:absolute;left:16px;bottom:16px;width:200px;height:132px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 28px #0f172a24;cursor:pointer;touch-action:none}
 .empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:12px;color:var(--mute)}
 #scrim{position:fixed;inset:0;z-index:30;background:#0f172a99;backdrop-filter:blur(3px);display:none}
@@ -252,7 +273,7 @@ nav button[aria-pressed=true],nav .grp button[aria-pressed=true],nav button[aria
   <span id="status" role="status" hidden></span>
 </div>
 <main>
-  <div id="stage"><div id="layer"></div><div id="crumb" hidden><button class="back" data-act="unfocus" aria-label="Về tất cả tổ tiên" title="Về tất cả tổ tiên"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><div><small>Cây của</small><b id="crumbt"></b></div><span class="chip" id="crumbn"></span></div><canvas id="mini" aria-label="Bản đồ thu nhỏ: bấm để di chuyển"></canvas></div>
+  <div id="stage"><div id="layer"></div><div id="crumb" hidden><button class="back" data-act="unfocus" aria-label="Về tất cả tổ tiên" title="Về tất cả tổ tiên"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><div><small>Cây của</small><b id="crumbt"></b></div><span class="chip" id="crumbn"></span></div><canvas id="mini" aria-label="Bản đồ thu nhỏ: bấm để di chuyển"></canvas><div id="toc" role="navigation" aria-label="Mục lục"></div></div>
   <div id="scrim" data-act="close"></div><aside id="panel" tabindex="-1" role="dialog" aria-modal="true" aria-label="Sửa thông tin"></aside>
 </main>
 <!-- GitHub Pages only: shared Firebase database, one-time "Bạn là:" question, edit log, backups, owner history. Injected by build_github.py before the page script. -->
@@ -740,12 +761,21 @@ function render() {
   if (!branch.roots.length) $('#stage').insertAdjacentHTML('beforeend', `<div class="empty"><p>Chưa có ai trong ${esc(branch.name)}.</p><button class="btn primary" data-act="addroot">Thêm người đầu tiên</button></div>`);
   $('#pastebox').hidden = !clip; if (clip) $('#paste').title = $('#pastet').textContent = `Dán “${clip.name}” (${count([clip]).p} người) vào nhánh này`;
   $('#undo').disabled = !undo.length; $('#redo').disabled = !redo.length; if (!$('#savenow').classList.contains('ok')) $('#savenow').disabled = !held;
+  // outline: Đời 1 people (of what is shown) and their shown children, in tree order
+  $('#toc').innerHTML = vis.filter(({n}) => pos[n.id] && pos[n.id].x <= COL).map(({n}) => `<a href="#" data-to="${n.id}" class="l${pos[n.id].x ? 2 : 1}" style="--c:${col[n.id]}" aria-label="${esc(n.name || 'Chưa đặt tên')}"><span>${esc(n.name || 'Chưa đặt tên')}</span><i></i></a>`).join('');
   apply(); panel();
 }
 
 function apply(anim) {
   const l = $('#layer'); l.classList.toggle('anim', !!anim);
-  l.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`; $('#zv').textContent = Math.round(view.k * 100) + '%'; mini();
+  l.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`; $('#zv').textContent = Math.round(view.k * 100) + '%'; mini(); tocSpy();
+}
+// the outline marks the person whose box is nearest the middle of the screen
+function tocSpy() {
+  const t = $('#toc'), st = $('#stage'); if (!t.firstChild || !t.offsetParent) return;
+  const cx = st.clientWidth / 2, cy = st.clientHeight / 2; let best = null, bd = Infinity;
+  for (const a of t.children) { const p = pos[a.dataset.to]; if (!p) continue; const d = Math.hypot(view.x + (p.x + CW / 2) * view.k - cx, view.y + (p.y + (hgt[a.dataset.to] || 56) / 2) * view.k - cy); if (d < bd) { bd = d; best = a; } }
+  for (const a of t.children) a.classList.toggle('on', a === best);
 }
 function mini() {
   const c = $('#mini'), st = $('#stage'); if (c.hidden) return;
@@ -776,6 +806,7 @@ function fit() {
 }
 // fit the width, start at the top; scrolling then runs down the tree like a page
 function home() { const st = $('#stage'), w = st.clientWidth; view.k = Math.max(kmin(), Math.min(1, (w - 48) / (bounds.x1 - bounds.x0))); view.x = Math.max(16, (w - (bounds.x1 - bounds.x0) * view.k) / 2); view.y = 20 - bounds.y0 * view.k; apply(true); }
+function flyTo(id) { focusOn(id); const el = $(`.card[data-id="${id}"]`); if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }
 function focusOn(id) {
   const p = pos[id], st = $('#stage'); if (!p) return;
   view.k = Math.max(view.k, .8); view.x = st.clientWidth / 2 - (p.x + CW / 2) * view.k; view.y = st.clientHeight / 2 - (p.y + (hgt[id] || 56) / 2) * view.k; apply(true);
@@ -890,6 +921,7 @@ const GROUPS = [['noi', 'Nội'], ['ngoai', 'Ngoại'], ['nuoi', 'Nuôi']], last
 const grp = b => GROUPS.some(g => g[0] === b.group) ? b.group : (b.id === 'noi' ? 'noi' : 'ngoai');
 function switchTo(b) { lastIn[grp(b)] = b.id; branch = b; focus = null; sel = null; hits = []; $('#q').value = ''; $('#qn').textContent = ''; setDepth(1); render(); home(); }
 
+$('#toc').addEventListener('click', e => { const a = e.target.closest('[data-to]'); if (!a) return; e.preventDefault(); flyTo(a.dataset.to); });
 document.addEventListener('click', e => {
   if (dragged) return;
   const t = e.target.closest('[data-fold],[data-act],[data-b],[data-g],[data-depth],.card');
@@ -973,7 +1005,7 @@ const ptrs = new Map(); let dragged = false, moved = 0, onMini = false;
 const stage = $('#stage');
 let cd = null;  // card being dragged
 stage.addEventListener('pointerdown', e => {
-  if (e.target.closest('button')) return;
+  if (e.target.closest('button,#toc')) return;
   const card = e.target.closest('.card');
   if (card && e.button === 0) {
     e.preventDefault();  // no text selection while dragging
@@ -1039,6 +1071,7 @@ function dragDrop() {
 }
 window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
 stage.addEventListener('wheel', e => {
+  if (e.target.closest('#toc')) return;  // the outline scrolls its own list
   e.preventDefault(); const r = stage.getBoundingClientRect();
   if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY / 200), e.clientX - r.left, e.clientY - r.top);
   else { view.x -= e.shiftKey ? e.deltaY : e.deltaX; view.y -= e.shiftKey ? 0 : e.deltaY; apply(); }
