@@ -170,7 +170,11 @@ aside .field select{width:auto}
 #toc em{display:inline-grid;place-items:center;min-width:1.6em;height:1.6em;padding:0 .3em;margin-right:8px;border-radius:999px;background:var(--c);color:#fff;font-style:normal;font-weight:700;font-size:var(--fs-s);vertical-align:middle}
 #toc a.l2 em{min-width:1.45em;height:1.45em;background:color-mix(in srgb,var(--c) 80%,#000 0%)}
 #toc a.l1 span{font-weight:700}
-#toc a.l2 span{color:var(--mute)}
+#toc a.l2 span,#toc a.l3 span{color:var(--mute)}
+#toc a.l3 i{width:8px}
+#toc a.star i{background:var(--gold);height:4px}
+#toc a.star span{color:light-dark(#92400e,#fcd34d)}
+#toc span b{margin-left:5px;color:var(--gold)}
 #toc a.on span{color:var(--ink);font-weight:700}
 #toc:hover,#toc:focus-within{background:color-mix(in srgb,var(--card) 74%,transparent);box-shadow:0 14px 40px #0f172a2e}
 #toc:hover span,#toc:focus-within span{display:block}
@@ -768,8 +772,8 @@ function render() {
   if (!branch.roots.length) $('#stage').insertAdjacentHTML('beforeend', `<div class="empty"><p>Chưa có ai trong ${esc(branch.name)}.</p><button class="btn primary" data-act="addroot">Thêm người đầu tiên</button></div>`);
   $('#pastebox').hidden = !clip; if (clip) $('#paste').title = $('#pastet').textContent = `Dán “${clip.name}” (${count([clip]).p} người) vào nhánh này`;
   $('#undo').disabled = !undo.length; $('#redo').disabled = !redo.length; if (!$('#savenow').classList.contains('ok')) $('#savenow').disabled = !held;
-  // outline: Đời 1 people (of what is shown) and their shown children, in tree order
-  $('#toc').innerHTML = vis.filter(({n}) => pos[n.id] && pos[n.id].x <= COL).map(({n}) => `<a href="#" data-to="${n.id}" class="l${pos[n.id].x ? 2 : 1}" style="--c:${col[n.id]}" aria-label="${num[n.id]}. ${esc(n.name || 'Chưa đặt tên')}"><span><em>${num[n.id]}</em>${esc(n.name || 'Chưa đặt tên')}</span><i></i></a>`).join('');
+  // outline: Đời 1 people (of what is shown), their shown children, and every shown highlighted (★) box, in tree order
+  $('#toc').innerHTML = vis.filter(({n}) => pos[n.id] && (pos[n.id].x <= COL || n.star)).map(({n}) => `<a href="#" data-to="${n.id}" class="l${pos[n.id].x ? pos[n.id].x > COL ? 3 : 2 : 1}${n.star ? ' star' : ''}" style="--c:${col[n.id]}" aria-label="${num[n.id]}. ${esc(n.name || 'Chưa đặt tên')}${n.star ? ' (nổi bật)' : ''}"><span><em>${num[n.id]}</em>${esc(n.name || 'Chưa đặt tên')}${n.star ? '<b>★</b>' : ''}</span><i></i></a>`).join('');
   apply(); panel();
 }
 
