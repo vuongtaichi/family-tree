@@ -158,11 +158,12 @@ aside .field select{width:auto}
 /* wide screens: outline of Đời 1 people and their children at the left edge, above the minimap; marks in generation colours, names on hover, click flies to the box */
 #toc{display:none}
 @container bars (width > 64em){
-#toc{display:flex;flex-direction:column;align-items:flex-start;gap:3px;position:absolute;left:16px;top:16px;max-height:calc(100% - 196px);overflow:auto;padding:12px 8px;border-radius:16px;z-index:5;scrollbar-width:none;background:color-mix(in srgb,var(--card) 62%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 10px 28px #0f172a1a}
+#toc{display:flex;flex-direction:column;align-items:flex-start;gap:0;position:absolute;left:16px;top:16px;max-height:calc(100% - 196px);overflow:auto;padding:12px 8px;border-radius:16px;z-index:5;scrollbar-width:none;background:color-mix(in srgb,var(--card) 62%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 10px 28px #0f172a1a}
 #toc:empty{display:none}
-#toc a{display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-end;gap:10px;min-height:9px;padding:0 6px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:var(--fs-s);font-weight:600}
+#toc:not(:hover):not(:focus-within){overflow:hidden}
+#toc a{display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-end;gap:10px;min-height:var(--row,12px);padding:0 6px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:var(--fs-s);font-weight:600}
 #toc i{flex:none;width:12px;height:3px;border-radius:3px;background:color-mix(in srgb,var(--c) 40%,transparent);transition:width .15s,background .15s}
-#toc a.l1{margin-top:9px}#toc a.l1:first-child{margin-top:0}
+#toc a.l1{margin-top:var(--row,12px)}#toc a.l1:first-child{margin-top:0}
 #toc a.l1 i{width:22px;background:var(--c)}
 #toc a.on i{width:32px;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}
 #toc span{display:none;max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -173,7 +174,9 @@ aside .field select{width:auto}
 #toc a.on span{color:var(--ink);font-weight:700}
 #toc:hover,#toc:focus-within{background:color-mix(in srgb,var(--card) 74%,transparent);box-shadow:0 14px 40px #0f172a2e}
 #toc:hover span,#toc:focus-within span{display:block}
+#toc:hover,#toc:focus-within{gap:3px}
 #toc:hover a,#toc:focus-within a{min-height:30px}
+#toc:hover a.l1:not(:first-child),#toc:focus-within a.l1:not(:first-child){margin-top:9px}
 #toc a:hover,#toc a:focus-visible{background:color-mix(in srgb,var(--ink) 7%,transparent);outline:none}
 }
 .card.flash{animation:flash 1.4s ease-out}
@@ -420,7 +423,9 @@ body:has(aside.open) .savebar{padding-right:68px}
 
   let fs = null, newCount = 0, logRows = [];
   const SEEN = 'gia-pha-log-seen', seenAt = () => { try { return +localStorage.getItem(SEEN) || 0; } catch (e) { return 0; } };
-  const recount = () => { const n = logRows.filter(r => r.by && r.t > seenAt()).length; if (n !== newCount) { newCount = n; chip(); } };
+  // saves kept in the database but not listed: Claude's test edit of 2026-12-12 (already undone; backups cannot be deleted)
+  const HIDE = new Set(['aC8noqaYhEwBEDedpY1P']), byRel = e => e.by && !HIDE.has(e.id);
+  const recount = () => { const n = logRows.filter(r => byRel(r) && r.t > seenAt()).length; if (n !== newCount) { newCount = n; chip(); } };
   // saves without their tab copy (t, tab, by, name, deleted, reverted), newest first, older than `before`: a few KB instead of ~150 KB each
   const REST = `https://firestore.googleapis.com/v1/projects/${CONFIG.projectId}/databases/(default)/documents`;
   const val = v => 'mapValue' in v ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, val(x)])) : 'integerValue' in v ? +v.integerValue : v.stringValue ?? v.booleanValue ?? v.doubleValue ?? null;
@@ -487,7 +492,7 @@ body:has(aside.open) .savebar{padding-right:68px}
     // older pages: while a relative's group may run past the oldest loaded save, or to find the save before a given one
     let end = all.length < 300;
     const older = async () => { if (end || !all.length) return false; const more = await meta(all[all.length - 1].t, 300); all.push(...more); end = more.length < 300; return more.length > 0; };
-    for (let k = 0; k < 10 && all.some(e => e.by && e.t - all[all.length - 1].t < 30 * 60e3) && await older(); k++);
+    for (let k = 0; k < 10 && all.some(e => byRel(e) && e.t - all[all.length - 1].t < 30 * 60e3) && await older(); k++);
     // the save just before entry e on the same tab (keep: skip tab deletions), with its tab copy; null = none, undefined = not found
     const prevOf = async (e, keep) => {
       for (let k = 0; k < 10; k++) {
@@ -499,8 +504,8 @@ body:has(aside.open) .savebar{padding-right:68px}
     const groups = [], last = {};
     for (const e of all) {
       const g = last[e.tab];
-      if (e.by && g && g.by && g.by.name === e.by.name && g.by.rel === e.by.rel && g.items[g.items.length - 1].t - e.t < 30 * 60e3) g.items.push(e);
-      else { last[e.tab] = {by: e.by, tab: e.tab, items: [e]}; if (e.by) groups.push(last[e.tab]); }
+      if (byRel(e) && g && g.by && g.by.name === e.by.name && g.by.rel === e.by.rel && g.items[g.items.length - 1].t - e.t < 30 * 60e3) g.items.push(e);
+      else { last[e.tab] = {by: byRel(e) ? e.by : null, tab: e.tab, items: [e]}; if (byRel(e)) groups.push(last[e.tab]); }
     }
     const ul = m.querySelector('.gp-log');
     if (!groups.length) { ul.innerHTML = '<li class="gp-empty">Chưa có sửa đổi nào của người thân.</li>'; return; }
@@ -775,6 +780,9 @@ function apply(anim) {
 // the outline marks the person whose box is nearest the middle of the screen
 function tocSpy() {
   const t = $('#toc'), st = $('#stage'); if (!t.firstChild || !t.offsetParent) return;
+  // marks shrink so the whole outline fits without scrolling (it scrolls only while open)
+  const n = t.children.length + t.querySelectorAll('.l1').length - 1, room = st.clientHeight - 196 - 26;  // a gap before each Đời 1 mark counts as a row
+  t.style.setProperty('--row', Math.max(4, Math.min(12, room / n)) + 'px');
   const cx = st.clientWidth / 2, cy = st.clientHeight / 2; let best = null, bd = Infinity;
   for (const a of t.children) { const p = pos[a.dataset.to]; if (!p) continue; const d = Math.hypot(view.x + (p.x + CW / 2) * view.k - cx, view.y + (p.y + (hgt[a.dataset.to] || 56) / 2) * view.k - cy); if (d < bd) { bd = d; best = a; } }
   for (const a of t.children) a.classList.toggle('on', a === best);
@@ -925,6 +933,7 @@ const GROUPS = [['noi', 'Nội'], ['ngoai', 'Ngoại'], ['nuoi', 'Nuôi']], last
 const grp = b => GROUPS.some(g => g[0] === b.group) ? b.group : (b.id === 'noi' ? 'noi' : 'ngoai');
 function switchTo(b) { lastIn[grp(b)] = b.id; branch = b; focus = null; sel = null; hits = []; $('#q').value = ''; $('#qn').textContent = ''; setDepth(1); render(); home(); }
 
+$('#toc').addEventListener('mouseleave', e => { e.currentTarget.scrollTop = 0; });
 $('#toc').addEventListener('click', e => { const a = e.target.closest('[data-to]'); if (!a) return; e.preventDefault(); flyTo(a.dataset.to); });
 document.addEventListener('click', e => {
   if (dragged) return;
