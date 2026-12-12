@@ -95,8 +95,8 @@ main{flex:1;display:flex;position:relative;overflow:hidden}
 #stage.drag{cursor:grabbing}
 #layer{position:absolute;left:0;top:0;transform-origin:0 0}
 #layer>svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
-.gen{position:absolute;width:250px;white-space:nowrap;font-size:var(--fs);font-weight:700;color:var(--mute);border-bottom:1px solid var(--line);padding-bottom:4px}
-.card{position:absolute;width:var(--cw,250px);min-height:48px;background:color-mix(in srgb,var(--c) 7%,var(--card));border:1.5px solid color-mix(in srgb,var(--c) 40%,var(--line));border-radius:14px;padding:7px 30px 7px 8px;cursor:pointer;display:flex;gap:9px;align-items:center;box-shadow:0 1px 3px #0000000d;transition:box-shadow .15s}
+.gen{position:absolute;width:var(--cw,280px);white-space:nowrap;font-size:var(--fs);font-weight:700;color:var(--mute);border-bottom:1px solid var(--line);padding-bottom:4px}
+.card{position:absolute;width:var(--cw,280px);min-height:48px;background:color-mix(in srgb,var(--c) 7%,var(--card));border:1.5px solid color-mix(in srgb,var(--c) 40%,var(--line));border-radius:14px;padding:7px 30px 7px 8px;cursor:pointer;display:flex;gap:9px;align-items:center;box-shadow:0 1px 3px #0000000d;transition:box-shadow .15s}
 .card:hover{box-shadow:0 4px 14px #00000024}
 .card.sel{outline:3px solid var(--red);outline-offset:2px}
 /* highlighted boxes (e.g. grandparents, parents): warm gold card with a glow and a star */
@@ -503,7 +503,7 @@ body:has(aside.open) .savebar{padding-right:68px}
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
-let CW = 250, COL = 300; const GAP = 12, PAD = 14, DRAFT = 'family-tree-draft';
+let CW = 280, COL = 330; const GAP = 12, PAD = 14, DRAFT = 'family-tree-draft';
 const PAL = ['#f43f5e', '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#14b8a6', '#f97316', '#ec4899'];
 let DATA = JSON.parse($('#data').textContent);
 let branch = DATA.branches.find(b => '#' + b.id === location.hash) || DATA.branches[0];
@@ -616,9 +616,9 @@ function change(fn) { if (!ready) { setStatus('Đang tải dữ liệu đã lưu
 function setDepth(d) { depth = d; folded.clear(); if (d) walk(branch.roots, (n, p, nd) => { if (nd >= d - 1 && n.children.length) folded.add(n.id); }); }
 
 function render() {
-  // boxes widen with A+ (never narrower than 250px) so names keep their line; columns keep a 50px gap
+  // boxes widen with A+ (never narrower than 280px) so names keep their line; columns keep a 50px gap
   const sc = Math.max(1, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--text-scale')) || 1);
-  CW = Math.round(250 * sc + 60 * (sc - 1)); COL = CW + 50;  // +60px per 100% extra: the box's px paddings and gaps do not grow with the text
+  CW = Math.round(280 * sc + 60 * (sc - 1)); COL = CW + 50;  // +60px per 100% extra: the box's px paddings and gaps do not grow with the text
   document.documentElement.style.setProperty('--cw', CW + 'px');
   const tot = DATA.branches.reduce((a, b) => a + count(b.roots).p, 0);
   $('#count').textContent = `${tot} người · ${DATA.branches.length} nhánh`;
