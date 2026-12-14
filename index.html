@@ -477,6 +477,17 @@ body:has(aside.open) .savebar{padding-right:68px}
   const list = c => '<div class="gp-chg">' + c.map(([w, t]) => `<div class="gp-p">${w ? `<div class="gp-pn">${esc(w)}</div>` : ''}${t.map(x => `<div class="gp-r">${x}</div>`).join('')}</div>`).join('') + '</div>';
   const day = t => new Date(t).toLocaleDateString('vi-VN'), hm = t => new Date(t).toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'});
 
+  // the owner approves an undo here (not the browser's confirm, where Enter means OK); Hủy has the focus, Esc or a click outside cancels
+  const sure = (title, html, yes) => new Promise(done => {
+    const m = document.createElement('div'); m.className = 'gp-modal';
+    m.innerHTML = `<div class="gp-box" role="alertdialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2><p>${html}</p><div class="gp-row"><button class="gp-no" type="button">Hủy</button><button class="gp-go" type="button">${esc(yes)}</button></div></div>`;
+    document.body.append(m);
+    const end = v => { m.remove(); done(v); };
+    m.querySelector('.gp-no').onclick = () => end(false); m.querySelector('.gp-go').onclick = () => end(true);
+    m.onclick = e => { if (e.target === m) end(false); }; m.onkeydown = e => { if (e.key === 'Escape') end(false); };
+    m.querySelector('.gp-no').focus();
+  });
+
   async function history() {
     const m = document.createElement('div'); m.className = 'gp-modal';
     m.innerHTML = '<div class="gp-box gp-hist" role="dialog" aria-modal="true" aria-label="Lịch sử chỉnh sửa"><header><div><h2>Lịch sử chỉnh sửa</h2><p>Sửa đổi của người thân, mới nhất trước. Hoàn tác đưa nhánh về bản trước nhóm đó, bỏ cả các sửa sau.</p></div><button class="gp-x gp-close" type="button" aria-label="Đóng">×</button></header><div class="gp-main"><ul class="gp-log"><li class="gp-empty">Đang tải…</li></ul></div></div>';
@@ -509,7 +520,7 @@ body:has(aside.open) .savebar{padding-right:68px}
     ul.innerHTML = groups.map((g, i) => {
       const top = g.items[0], old = g.items[g.items.length - 1], done = g.items.every(x => x.reverted), n = g.items.length;
       const time = n > 1 && hm(old.t) !== hm(top.t) ? `${hm(old.t)}–${hm(top.t)}` : hm(top.t);
-      return `<li class="gp-card shut${done ? ' gp-done' : ''}"><div class="gp-head"><button class="gp-fold" aria-expanded="false" aria-label="Thu gọn / mở rộng">▾</button><span class="gp-av" aria-hidden="true">${esc((top.by.name || '?').trim()[0]?.toUpperCase() || '?')}</span><div class="gp-who"><b>${esc(top.by.name)}</b> <small>${esc(top.by.rel)}</small></div>${done ? '<span class="gp-state">Đã hoàn tác</span>' : `<button class="gp-undo" data-g="${i}">↶ Hoàn tác</button>`}</div><div class="gp-meta"><span class="gp-pill">${esc(top.name || old.name || top.tab)}</span><span>${time} · ${day(top.t)}</span>${n > 1 ? `<span class="gp-pill">${n} lần lưu</span>` : ''}<span class="gp-pill" data-cnt="${i}" hidden></span></div><div class="gp-body"><div class="gp-sum" data-sum="${i}">Đang so sánh…</div></div></li>`;
+      return `<li class="gp-card shut${done ? ' gp-done' : ''}"><div class="gp-head"><button class="gp-fold" aria-expanded="false" aria-label="Thu gọn / mở rộng">▾</button><span class="gp-av" aria-hidden="true">${esc((top.by.name || '?').trim()[0]?.toUpperCase() || '?')}</span><div class="gp-who"><b>${esc(top.by.name)}</b> <small>${esc(top.by.rel)}</small></div>${done ? '<span class="gp-state">Đã hoàn tác</span>' : `<button class="gp-undo" data-undo="${i}">↶ Hoàn tác</button>`}</div><div class="gp-meta"><span class="gp-pill">${esc(top.name || old.name || top.tab)}</span><span>${time} · ${day(top.t)}</span>${n > 1 ? `<span class="gp-pill">${n} lần lưu</span>` : ''}<span class="gp-pill" data-cnt="${i}" hidden></span></div><div class="gp-body"><div class="gp-sum" data-sum="${i}">Đang so sánh…</div></div></li>`;
     }).join('');
     groups.forEach(async (g, i) => {
       const old = g.items[g.items.length - 1], p = await prevOf(old); await full(g.items[0]);
@@ -519,10 +530,11 @@ body:has(aside.open) .savebar{padding-right:68px}
       if (cnt) { const el = ul.querySelector(`[data-cnt="${i}"]`); el.textContent = cnt + ' người'; el.hidden = false; }
     });
     ul.onclick = async e => {
-      const btn = e.target.closest('[data-g]'), g = groups[btn?.dataset.g];
+      const btn = e.target.closest('[data-undo]'), g = groups[btn?.dataset.undo];  // not data-g: the page's own click handler reads that as the Nội/Ngoại/Nuôi switch
       if (!g) { const card = e.target.closest('.gp-head,.gp-meta') && e.target.closest('.gp-card'); if (card) { const shut = card.classList.toggle('shut'); card.querySelector('.gp-fold').setAttribute('aria-expanded', !shut); } return; }
       const r = g.items[g.items.length - 1];
-      if (!confirm(`Đưa nhánh "${r.name || r.tab}" về bản trước ${g.items.length > 1 ? g.items.length + ' lần sửa' : 'lần sửa'} của ${r.by.name}?`)) return;
+      const top = g.items[0], n = g.items.length;
+      if (!(await sure('Hoàn tác?', `Đưa nhánh <b>${esc(r.name || r.tab)}</b> về bản trước ${n > 1 ? n + ' lần lưu' : 'lần lưu'} của <b>${esc(r.by.name)}</b> (${hm(r.t)}${n > 1 ? '–' + hm(top.t) : ''} · ${day(top.t)}).<br>Mọi thay đổi của nhánh này từ lúc đó đến nay sẽ mất. Các bản sao lưu vẫn được giữ.`, 'Hoàn tác'))) return;
       btn.disabled = true;
       const prev = await prevOf(r, true);
       if (prev === undefined) { btn.disabled = false; return alert('Không tìm được bản trước để hoàn tác.'); }
